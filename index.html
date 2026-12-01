@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>兒童繪本故事屋 | Storybook for Kid</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background-color: #fdf8f2;
+      color: #333;
+      margin: 0;
+      padding: 40px 20px;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      max-width: 600px;
+      width: 100%;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    h1 {
+      color: #d97706;
+      font-size: 2rem;
+      margin-bottom: 8px;
+    }
+    p.subtitle {
+      color: #666;
+      font-size: 1rem;
+      margin: 0;
+    }
+    .story-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .story-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #ffffff;
+      padding: 20px 24px;
+      border-radius: 16px;
+      text-decoration: none;
+      color: #222;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+      border: 2px solid transparent;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .story-card:hover {
+      transform: translateY(-3px);
+      border-color: #f59e0b;
+    }
+    .story-info h2 {
+      margin: 0 0 4px 0;
+      font-size: 1.25rem;
+      color: #1f2937;
+    }
+    .story-info span {
+      font-size: 0.9rem;
+      color: #6b7280;
+    }
+    .arrow {
+      font-size: 1.5rem;
+      color: #f59e0b;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>📖 兒童繪本故事屋</h1>
+      <p class="subtitle">點選下方故事開始閱讀</p>
+    </header>
+
+    <div class="story-list">
+      <!-- 故事 1：注意檔名大小寫需與 GitHub 完全一致 -->
+      <a href="Bear_and_rat.html" class="story-card">
+        <div class="story-info">
+          <h2>🐻 熊與老鼠 (Bear and Rat)</h2>
+          <span>點擊進入互動故事</span>
+        </div>
+        <div class="arrow">→</div>
+      </a>
+
+      <!-- 未來新增故事時，複製上方整個 <a ...>...</a> 貼在這裡修改即可 -->
+    </div>
+  </div>
+</body>
+</html>
