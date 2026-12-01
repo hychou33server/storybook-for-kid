@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>大熊與小睡鼠：森林裡的好朋友 — 互動繪本體驗</title>
+  <style>
+    :root {
+      --bg-forest: #e8f3e8;
+      --paper-cream: #fdfbf7;
+      --accent-green: #4a7c59;
+      --accent-brown: #8c5a3c;
+      --shadow-paper: 0 8px 20px rgba(0,0,0,0.12);
+    }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background-color: var(--bg-forest);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      color: #333;
+    }
+    .player-container {
+      width: 90%;
+      max-width: 800px;
+      background: var(--paper-cream);
+      border-radius: 16px;
+      box-shadow: var(--shadow-paper);
+      overflow: hidden;
+      border: 4px solid #fff;
+    }
+    .stage {
+      position: relative;
+      height: 380px;
+      background: linear-gradient(180deg, #cce3de 0%, #eaf4f4 60%, #a4c3b2 60%, #6b9080 100%);
+      overflow: hidden;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-end;
+      padding-bottom: 30px;
+    }
+    /* 紙偶風格物件 */
+    .puppet {
+      cursor: pointer;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      filter: drop-shadow(3px 5px 4px rgba(0,0,0,0.25));
+      user-select: none;
+      text-align: center;
+    }
+    .puppet:hover {
+      transform: scale(1.08) rotate(-2deg);
+    }
+    .puppet.bounce {
+      animation: jump 0.6s ease;
+    }
+    @keyframes jump {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-25px) scale(1.1); }
+    }
+    .character-box {
+      background: #fff;
+      padding: 12px 18px;
+      border-radius: 50%;
+      border: 3px dashed #ccc;
+      display: inline-block;
+    }
+    .bear-emoji { font-size: 95px; line-height: 1; }
+    .dormouse-emoji { font-size: 48px; line-height: 1; }
+    .item-prop {
+      position: absolute;
+      top: 40px;
+      background: #fff;
+      padding: 10px 15px;
+      border-radius: 12px;
+      border: 2px solid #e0d7c6;
+      box-shadow: 2px 4px 8px rgba(0,0,0,0.15);
+    }
+    #small-berry { left: 18%; font-size: 28px; }
+    #big-mushroom { right: 18%; font-size: 68px; }
+    .label-tag {
+      display: block;
+      font-size: 13px;
+      font-weight: bold;
+      margin-top: 4px;
+      color: var(--accent-brown);
+    }
+    .narration-bar {
+      padding: 24px;
+      text-align: center;
+      background: #fff;
+      border-top: 2px solid #eee;
+    }
+    .subtitle {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+      min-height: 3.2rem;
+      line-height: 1.5;
+      color: #2b2d42;
+    }
+    .controls {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    button {
+      background: var(--accent-green);
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 25px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    button:hover { background: #386144; }
+    button.secondary { background: var(--accent-brown); }
+    button.secondary:hover { background: #6e452d; }
+  </style>
+</head>
+<body>
+
+<div class="player-container">
+  <div class="stage" id="stage">
+    <!-- 互動物件：小草莓 -->
+    <div class="puppet item-prop" id="small-berry" onclick="handleTap('berry')">
+      🍓
+      <span class="label-tag">小小的野莓</span>
+    </div>
+
+    <!-- 互動物件：大蘑菇 -->
+    <div class="puppet item-prop" id="big-mushroom" onclick="handleTap('mushroom')">
+      🍄
+      <span class="label-tag">大大的蘑菇</span>
+    </div>
+
+    <!-- 紙偶角色：大熊歐奇 -->
+    <div class="puppet" id="bear" onclick="handleTap('bear')">
+      <div class="character-box">
+        <div class="bear-emoji">🐻</div>
+      </div>
+      <span class="label-tag">大熊歐奇（喜歡小東西）</span>
+    </div>
+
+    <!-- 紙偶角色：小睡鼠吉賽亞 -->
+    <div class="puppet" id="dormouse" onclick="handleTap('dormouse')">
+      <div class="character-box">
+        <div class="dormouse-emoji">🐭</div>
+      </div>
+      <span class="label-tag">小睡鼠吉賽亞（喜歡大東西）</span>
+    </div>
+  </div>
+
+  <div class="narration-bar">
+    <div class="subtitle" id="subtitle">點擊「開始說故事」，一起認識森林裡的好朋友！</div>
+    <div class="controls">
+      <button onclick="nextScene()">▶ 下一幕 / 開始說故事</button>
+      <button class="secondary" onclick="startMiniGame()">🎮 互動遊戲：幫大熊找東西</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const scenes = [
+    "在快樂森林裡，住著體型龐大的大熊歐奇，還有嬌小可愛的小睡鼠吉賽亞。",
+    "大熊歐奇雖然個子很大，但他什麼都喜歡「小巧玲瓏」的東西，就像這顆小小的野莓！",
+    "小睡鼠吉賽亞雖然個子很小，但他卻什麼都要挑「大大」的東西，就像這朵大大的蘑菇！",
+    "喜好完全相反的兩個人，就這樣成為了森林裡最好的朋友。試著點點看畫面上的角色或物品吧！"
+  ];
+
+  let currentScene = -1;
+  let gameMode = false;
+
+  function speak(text) {
+    document.getElementById('subtitle').innerText = text;
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'zh-TW';
+      utterance.rate = 0.95;
+      window.speechSynthesis.speak(utterance);
+    }
+  }
+
+  function animateElement(id) {
+    const el = document.getElementById(id);
+    el.classList.remove('bounce');
+    void el.offsetWidth; // 觸發重繪
+    el.classList.add('bounce');
+  }
+
+  function nextScene() {
+    gameMode = false;
+    currentScene = (currentScene + 1) % scenes.length;
+    speak(scenes[currentScene]);
+    if (currentScene === 1) animateElement('small-berry');
+    if (currentScene === 2) animateElement('big-mushroom');
+    if (currentScene === 3) {
+      animateElement('bear');
+      animateElement('dormouse');
+    }
+  }
+
+  function startMiniGame() {
+    gameMode = true;
+    animateElement('bear');
+    speak("大熊歐奇肚子餓了！請在畫面上點出「大熊歐奇最喜歡的小東西」吧！");
+  }
+
+  function handleTap(target) {
+    animateElement(target === 'berry' ? 'small-berry' : target === 'mushroom' ? 'big-mushroom' : target);
+
+    if (gameMode) {
+      // 遵循 Papermorph 兒童互動原則：「永遠不說孩子錯」，溫柔引導
+      if (target === 'berry') {
+        speak("答對了！這顆小小的野莓正是大熊歐奇的最愛！");
+        gameMode = false;
+      } else if (target === 'mushroom') {
+        speak("哇，這是大大的蘑菇，小睡鼠吉賽亞最喜歡這個了！大熊喜歡的東西更小一點喔，再找找看！");
+      } else if (target === 'bear') {
+        speak("我是大熊歐奇，我喜歡小小的東西喔！");
+      } else if (target === 'dormouse') {
+        speak("我是小睡鼠吉賽亞，我喜歡大大的東西！");
+      }
+      return;
+    }
+
+    // 自由探索模式
+    const responses = {
+      bear: "大熊歐奇：我最喜歡小巧玲瓏的東西了！",
+      dormouse: "小睡鼠吉賽亞：我最喜歡大大的東西了！",
+      berry: "這是一顆小小的野莓，剛好適合大熊歐奇！",
+      mushroom: "這是一朵大大的蘑菇，小睡鼠吉賽亞最喜歡了！"
+    };
+    speak(responses[target]);
+  }
+</script>
+
+</body>
+</html>
