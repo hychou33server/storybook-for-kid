@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>小刺蝟的隱形防護罩 — 互動翻頁繪本</title>
+  <style>
+    :root {
+      --bg-desk: #e3d5ca;
+      --book-cover: #c8b6ff;
+      --page-paper: #fdfbf7;
+      --ink-dark: #2b2d42;
+      --accent-red: #e63946;
+      --accent-blue: #3a86ff;
+      --accent-green: #2a9d8f;
+      --accent-orange: #f4a261;
+    }
+
+    * { box-sizing: border-box; user-select: none; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background: radial-gradient(circle at center, #f3e8ff 0%, #d8bbff 100%);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      color: var(--ink-dark);
+    }
+
+    .timeline-header {
+      width: 92%;
+      max-width: 900px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.9);
+      padding: 10px 20px;
+      border-radius: 30px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+
+    .book-title {
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: #6a4c93;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .timeline-dots {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #e0e0e0;
+      color: #666;
+      font-size: 0.85rem;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+    }
+
+    .dot.active {
+      background: #8338ec;
+      color: white;
+      transform: scale(1.15);
+      box-shadow: 0 2px 8px rgba(131, 56, 236, 0.45);
+    }
+
+    .dot.done {
+      background: var(--accent-green);
+      color: white;
+    }
+
+    .book-viewport {
+      width: 92%;
+      max-width: 900px;
+      height: 76vh;
+      max-height: 580px;
+      perspective: 2000px;
+      position: relative;
+    }
+
+    .book-frame {
+      width: 100%;
+      height: 100%;
+      background: var(--book-cover);
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.2), inset 0 0 10px rgba(0,0,0,0.1);
+      position: relative;
+    }
+
+    .page {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      background: var(--page-paper);
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      display: flex;
+      flex-direction: column;
+      transform-origin: left center;
+      transition: transform 0.85s cubic-bezier(0.645, 0.045, 0.355, 1), opacity 0.4s ease;
+      backface-visibility: hidden;
+      overflow: hidden;
+      border-left: 8px solid #e6dfd5;
+    }
+
+    .page.flipped {
+      transform: rotateY(-175deg);
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .page.hidden-next {
+      transform: rotateY(0deg);
+      z-index: 1;
+    }
+
+    .page.current {
+      transform: rotateY(0deg);
+      z-index: 10;
+    }
+
+    .stage {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.6s ease;
+      gap: 24px;
+      padding: 16px;
+    }
+
+    .bg-p1 { background: linear-gradient(180deg, #bde0fe 0%, #e0fbfc 65%, #b5e48c 65%, #76c893 100%); }
+    .bg-p2 { background: linear-gradient(180deg, #fefae0 0%, #faedcd 65%, #e9edc9 65%, #ccd5ae 100%); }
+    .bg-p3 { background: linear-gradient(180deg, #ffccd5 0%, #fff0f3 65%, #ffb3c1 65%, #ff758f 100%); }
+    .bg-p4 { background: linear-gradient(180deg, #e0c3fc 0%, #f3e8ff 65%, #d8bbff 65%, #b8c0ff 100%); }
+    .bg-p5 { background: linear-gradient(180deg, #caf0f8 0%, #ade8f4 65%, #90e0ef 65%, #48cae4 100%); }
+    .bg-p6 { background: linear-gradient(180deg, #d8f3dc 0%, #b7e4c7 65%, #74c69d 65%, #40916c 100%); }
+
+    .puppet {
+      position: relative;
+      filter: drop-shadow(4px 6px 5px rgba(0,0,0,0.2));
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      text-align: center;
+    }
+
+    .puppet-card {
+      background: white;
+      border: 3px dashed #d6ccc2;
+      border-radius: 24px;
+      padding: 14px 22px;
+      display: inline-block;
+      position: relative;
+    }
+
+    .shield-active {
+      box-shadow: 0 0 0 8px rgba(58, 134, 255, 0.35), 0 0 28px rgba(131, 56, 236, 0.7);
+      border: 3px solid #3a86ff !important;
+      background: #f0f7ff !important;
+    }
+
+    .emoji-xl { font-size: 90px; line-height: 1.1; }
+    .emoji-lg { font-size: 62px; line-height: 1.1; }
+    .emoji-md { font-size: 44px; line-height: 1.1; }
+
+    .puppet-name {
+      display: block;
+      margin-top: 6px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #444;
+      background: rgba(255,255,255,0.92);
+      padding: 4px 12px;
+      border-radius: 12px;
+    }
+
+    .clickable { cursor: pointer; }
+    .clickable:hover { transform: scale(1.06) rotate(-1.5deg); }
+    .clickable:active { transform: scale(0.95); }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    .floating { animation: float 2.4s ease-in-out infinite; }
+
+    /* 第 2 頁：身體紅綠燈卡片 */
+    .zone-grid {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .zone-card {
+      background: white;
+      border-radius: 18px;
+      padding: 14px 16px;
+      width: 215px;
+      text-align: center;
+      border: 4px solid #ddd;
+      cursor: pointer;
+      transition: all 0.25s;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.08);
+    }
+    .zone-card.checked {
+      transform: translateY(-4px);
+    }
+    .zone-green { border-color: #2a9d8f; }
+    .zone-yellow { border-color: #f4a261; }
+    .zone-red { border-color: #e63946; }
+
+    /* 第 3 頁：大聲喊停按鈕 */
+    .stop-btn {
+      background: linear-gradient(135deg, #ff4d6d, #c9184a);
+      color: white;
+      border: 4px solid white;
+      border-radius: 50%;
+      width: 145px;
+      height: 145px;
+      font-size: 1.25rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(201, 24, 74, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s;
+    }
+    .stop-btn:hover { transform: scale(1.08); }
+    .stop-btn:active { transform: scale(0.94); }
+
+    /* 第 4 & 5 頁：選項卡片 */
+    .choice-grid {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 0 16px;
+    }
+    .choice-btn {
+      background: white;
+      border: 3px solid #d6ccc2;
+      border-radius: 18px;
+      padding: 14px 16px;
+      width: 230px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.08);
+      text-align: center;
+    }
+    .choice-btn:hover {
+      transform: translateY(-4px);
+      border-color: #8338ec;
+    }
+    .choice-btn.correct {
+      border-color: var(--accent-green);
+      background: #e6f6f4;
+    }
+    .choice-btn.wrong {
+      border-color: var(--accent-orange);
+      background: #fff3e6;
+    }
+
+    .story-footer {
+      background: white;
+      padding: 14px 22px;
+      border-top: 2px solid #f0ebe1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .narration-text {
+      font-size: 1.1rem;
+      line-height: 1.55;
+      font-weight: 600;
+      color: var(--ink-dark);
+      min-height: 3.4rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .task-badge {
+      display: inline-block;
+      background: #f3e8ff;
+      color: #5a189a;
+      border: 1px solid #d8bbff;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin: 0 auto;
+    }
+
+    .nav-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    .btn {
+      padding: 9px 20px;
+      border-radius: 25px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-prev { background: #e9ecef; color: #495057; }
+    .btn-prev:hover:not(:disabled) { background: #dee2e6; }
+    .btn-prev:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-audio { background: #edf2f4; color: #6a4c93; border: 2px solid #6a4c93; }
+    .btn-audio:hover { background: #6a4c93; color: white; }
+
+    .btn-next {
+      background: var(--accent-green);
+      color: white;
+      box-shadow: 0 4px 12px rgba(42, 157, 143, 0.35);
+    }
+    .btn-next:hover:not(:disabled) { background: #21867a; transform: translateY(-2px); }
+    .btn-next:disabled {
+      background: #adb5bd;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .badge-award {
+      background: linear-gradient(135deg, #ffd166, #f4a261);
+      color: #5c3a00;
+      padding: 14px 24px;
+      border-radius: 20px;
+      border: 4px solid white;
+      box-shadow: 0 10px 25px rgba(244, 162, 97, 0.4);
+      font-weight: 900;
+      font-size: 1.15rem;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="timeline-header">
+    <div class="book-title">🦔 《小刺蝟的隱形防護罩》</div>
+    <div class="timeline-dots" id="timelineDots">
+      <div class="dot active" data-step="0">1</div>
+      <div class="dot" data-step="1">2</div>
+      <div class="dot" data-step="2">3</div>
+      <div class="dot" data-step="3">4</div>
+      <div class="dot" data-step="4">5</div>
+      <div class="dot" data-step="5">6</div>
+    </div>
+  </div>
+
+  <div class="book-viewport">
+    <div class="book-frame">
+
+      <!-- 第 1 頁 -->
+      <div class="page current" id="page-0">
+        <div class="stage bg-p1">
+          <div class="puppet clickable floating" onclick="p1ActivateShield()">
+            <div class="puppet-card" id="p1-card">
+              <div class="emoji-xl">🦔✨</div>
+            </div>
+            <span class="puppet-name" id="p1-label">小刺蝟皮皮（點我啟動防護罩！）</span>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-0">🛡️ 互動任務：點一點小刺蝟皮皮，啟動他的「隱形防護罩」！</div>
+          <div class="narration-text" id="text-0">小刺蝟皮皮的身上有一層會發光的「隱形防護罩」。皮皮知道，身體是屬於自己的小城堡，沒有經過同意，誰都不能隨便亂碰！</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" disabled>⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-0" disabled onclick="goToPage(1)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 2 頁 -->
+      <div class="page hidden-next" id="page-1">
+        <div class="stage bg-p2" style="flex-direction: column; gap: 10px;">
+          <div style="font-weight: 800; color: #555;">請依序點擊三張「身體紅綠燈」卡片（已認識 <span id="zone-count">0</span> / 3）</div>
+          <div class="zone-grid">
+            <div class="zone-card zone-green" id="z-green" onclick="checkZone('green')">
+              <div class="emoji-md">🟢🤝</div>
+              <div style="font-weight: 800; margin: 6px 0; color: #2a9d8f;">綠燈安全區</div>
+              <div style="font-size: 0.85rem;">擊掌、握手（我點頭同意才可以）</div>
+            </div>
+            <div class="zone-card zone-yellow" id="z-yellow" onclick="checkZone('yellow')">
+              <div class="emoji-md">🟡😊</div>
+              <div style="font-weight: 800; margin: 6px 0; color: #d97706;">黃燈注意區</div>
+              <div style="font-size: 0.85rem;">臉頰、肩膀、頭髮（不喜歡就能說不）</div>
+            </div>
+            <div class="zone-card zone-red" id="z-red" onclick="checkZone('red')">
+              <div class="emoji-md">🔴🩱</div>
+              <div style="font-weight: 800; margin: 6px 0; color: #e63946;">紅燈隱私區</div>
+              <div style="font-size: 0.85rem;">泳衣遮住的地方（絕對不能給別人碰）</div>
+            </div>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-1">🚦 互動任務：點一點綠燈、黃燈、紅燈三張卡片，認識身體界線！</div>
+          <div class="narration-text" id="text-1">媽媽教皮皮認識身體的紅綠燈：尤其是穿泳衣遮住的「隱私部位」，除了洗澡或看醫生時爸媽和醫師幫忙，任何人都不能觸碰！</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(0)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-1" disabled onclick="goToPage(2)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 3 頁 -->
+      <div class="page hidden-next" id="page-2">
+        <div class="stage bg-p3">
+          <div class="puppet" id="p3-fox">
+            <div class="puppet-card">
+              <div class="emoji-lg">🦊🤏</div>
+            </div>
+            <span class="puppet-name" id="fox-label">想亂捏臉的小狐狸</span>
+          </div>
+          <button class="stop-btn" onclick="sayStop()">
+            <span style="font-size: 2rem;">✋</span>
+            <span>大聲說：</span>
+            <span>我不喜歡！</span>
+          </button>
+          <div class="puppet">
+            <div class="puppet-card" id="p3-hedgehog-card">
+              <div class="emoji-xl" id="p3-hedgehog-icon">🦔😣</div>
+            </div>
+            <span class="puppet-name">小刺蝟皮皮</span>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-2">✋ 互動任務：點擊紅色按鈕，幫皮皮大聲喊出「我不喜歡，請停下來！」</div>
+          <div class="narration-text" id="text-2">下課時，調皮的小狐狸沒問過皮皮，就伸手想用力捏皮皮的臉頰！皮皮覺得很不舒服……</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(1)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-2" disabled onclick="goToPage(3)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 4 頁 -->
+      <div class="page hidden-next" id="page-3">
+        <div class="stage bg-p4" style="flex-direction: column; gap: 12px;">
+          <div style="font-weight: 800; color: #4a148c;">哪一個是「不可以保守的壞秘密」？請點選出來！</div>
+          <div class="choice-grid">
+            <div class="choice-btn" id="sec-a" onclick="checkSecret('A')">
+              <div class="emoji-md">🎂🎁</div>
+              <div style="font-weight: 800; margin: 6px 0;">秘密 A：生日驚喜派對</div>
+              <div style="font-size: 0.85rem; color: #666;">和爸爸一起準備給媽媽的生日禮物</div>
+            </div>
+            <div class="choice-btn" id="sec-b" onclick="checkSecret('B')">
+              <div class="emoji-md">🤫⚠️</div>
+              <div style="font-weight: 800; margin: 6px 0;">秘密 B：奇怪的觸碰秘密</div>
+              <div style="font-size: 0.85rem; color: #666;">有人碰了你的隱私部位，還叫你「不准告訴大人」</div>
+            </div>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-3">🔍 互動任務：分辨「好秘密」與「壞秘密」，點出必須告訴大人的壞秘密！</div>
+          <div class="narration-text" id="text-3">皮皮還學會了分辨秘密：讓人開心期待的是「好秘密」，但如果有人讓你覺得害怕、不舒服，還叫你不能說，那就是「壞秘密」！</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(2)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-3" disabled onclick="goToPage(4)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 5 頁 -->
+      <div class="page hidden-next" id="page-4">
+        <div class="stage bg-p5" style="flex-direction: column; gap: 12px;">
+          <div style="font-weight: 800; color: #023e8a;">如果有人硬碰你的身體，或威脅你不准說，該怎麼辦？</div>
+          <div class="choice-grid">
+            <div class="choice-btn" id="act-a" onclick="checkAction('A')">
+              <div class="emoji-md">😰🤐</div>
+              <div style="font-weight: 800; margin: 6px 0;">因為害怕就乖乖保密</div>
+              <div style="font-size: 0.85rem; color: #666;">躲在房間不敢說出來</div>
+            </div>
+            <div class="choice-btn" id="act-b" onclick="checkAction('B')">
+              <div class="emoji-md">🏃‍♂️👨‍👩‍👧</div>
+              <div style="font-weight: 800; margin: 6px 0;">立刻離開並告訴信任的大人</div>
+              <div style="font-size: 0.85rem; color: #666;">馬上告訴爸爸、媽媽或學校老師</div>
+            </div>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-4">💡 動動腦任務：選出最能保護自己的正確行動！</div>
+          <div class="narration-text" id="text-4">遇到讓你不舒服的情況時，該找誰幫忙呢？點選一張卡片試試看！</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(3)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-4" disabled onclick="goToPage(5)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 6 頁 -->
+      <div class="page hidden-next" id="page-5">
+        <div class="stage bg-p6" style="flex-direction: column; gap: 10px;">
+          <div style="display: flex; gap: 20px; align-items: center;">
+            <div class="puppet floating">
+              <div class="puppet-card shield-active"><div class="emoji-xl">🦔🛡️</div></div>
+            </div>
+            <div class="puppet floating">
+              <div class="puppet-card"><div class="emoji-lg">👨‍👩‍👧❤️</div></div>
+            </div>
+          </div>
+          <div class="badge-award">🏅 恭喜獲得「身體安全小衛士」魔法徽章！</div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-5">🎉 閱讀完成！你學會保護自己的身體小城堡了！</div>
+          <div class="narration-text" id="text-5">皮皮大聲說「不」，也把事情告訴了老師和爸媽，大家都稱讚皮皮好勇敢！記住：你是自己身體的小主人，永遠有權利保護自己！</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(4)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" onclick="restartBook()">🔄 再讀一次故事</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    let currentPage = 0;
+    const totalPages = 6;
+    const pageScripts = [
+      "小刺蝟皮皮的身上有一層會發光的隱形防護罩。點一點小刺蝟皮皮，啟動他的防護罩吧！",
+      "媽媽教皮皮認識身體的紅綠燈：尤其是穿泳衣遮住的隱私部位，任何人都不能隨便觸碰！請依序點擊綠燈、黃燈、紅燈三張卡片。",
+      "下課時，調皮的小狐狸沒問過皮皮，就伸手想用力捏皮皮的臉頰！快點擊紅色按鈕，幫皮皮大聲喊出我不喜歡！",
+      "皮皮還學會了分辨好秘密與壞秘密。請點選哪一個是不可以保守的壞秘密！",
+      "如果有人硬碰你的身體，或威脅你不准說，該怎麼辦呢？點選一張卡片試試看！",
+      "皮皮大聲說不，也把事情告訴了老師和爸媽，大家都稱讚皮皮好勇敢！恭喜你成為身體安全小衛士！"
+    ];
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playTone(freq, type, duration, delay = 0) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+      gain.gain.setValueAtTime(0.18, audioCtx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime + delay);
+      osc.stop(audioCtx.currentTime + delay + duration);
+    }
+
+    function sfxPageFlip() {
+      playTone(240, 'triangle', 0.15, 0);
+      playTone(350, 'triangle', 0.18, 0.08);
+    }
+
+    function sfxShield() {
+      playTone(440, 'sine', 0.15, 0);
+      playTone(554.37, 'sine', 0.15, 0.08);
+      playTone(659.25, 'sine', 0.25, 0.16);
+      playTone(880, 'sine', 0.35, 0.24);
+    }
+
+    function sfxSuccess() {
+      playTone(523.25, 'sine', 0.18, 0);
+      playTone(659.25, 'sine', 0.18, 0.12);
+      playTone(783.99, 'sine', 0.35, 0.24);
+    }
+
+    function speak(text) {
+      document.getElementById(`text-${currentPage}`).innerText = text;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'zh-TW';
+        utter.rate = 0.95;
+        utter.pitch = 1.05;
+        window.speechSynthesis.speak(utter);
+      }
+    }
+
+    function replayVoice() {
+      speak(document.getElementById(`text-${currentPage}`).innerText);
+    }
+
+    function goToPage(targetIndex) {
+      if (targetIndex < 0 || targetIndex >= totalPages) return;
+      sfxPageFlip();
+
+      for (let i = 0; i < totalPages; i++) {
+        const pageEl = document.getElementById(`page-${i}`);
+        pageEl.classList.remove('current', 'flipped', 'hidden-next');
+        if (i < targetIndex) {
+          pageEl.classList.add('flipped');
+        } else if (i === targetIndex) {
+          pageEl.classList.add('current');
+        } else {
+          pageEl.classList.add('hidden-next');
+        }
+      }
+
+      const dots = document.querySelectorAll('.dot');
+      dots.forEach((dot, idx) => {
+        dot.classList.remove('active', 'done');
+        if (idx < targetIndex) dot.classList.add('done');
+        if (idx === targetIndex) dot.classList.add('active');
+      });
+
+      currentPage = targetIndex;
+      if (currentPage === 5) sfxSuccess();
+      speak(pageScripts[currentPage]);
+    }
+
+    function unlockNext(pageIdx) {
+      const btn = document.getElementById(`next-${pageIdx}`);
+      if (btn && btn.disabled) {
+        btn.disabled = false;
+        sfxSuccess();
+      }
+    }
+
+    // 第 1 頁
+    function p1ActivateShield() {
+      sfxShield();
+      document.getElementById('p1-card').classList.add('shield-active');
+      document.getElementById('p1-label').innerText = "✨ 隱形防護罩已啟動！";
+      document.getElementById('task-0').innerText = "✅ 防護罩開啟了！點擊「翻下一頁」繼續閱讀";
+      speak("嗡——藍色光圈亮起來了！皮皮說：我的身體我做主！現在可以翻下一頁囉！");
+      unlockNext(0);
+    }
+
+    // 第 2 頁
+    const checkedZones = new Set();
+    function checkZone(color) {
+      checkedZones.add(color);
+      document.getElementById(`z-${color}`).classList.add('checked');
+      document.getElementById('zone-count').innerText = checkedZones.size;
+
+      if (color === 'green') {
+        playTone(523.25, 'sine', 0.2);
+        speak("綠燈區：像是擊掌或握手，只要你點頭同意，就是友善的互動喔！");
+      } else if (color === 'yellow') {
+        playTone(440, 'sine', 0.2);
+        speak("黃燈區：像是臉頰、頭髮或肩膀，就算對方是好朋友，只要你不喜歡，就可以說不要！");
+      } else if (color === 'red') {
+        playTone(349.23, 'sine', 0.25);
+        speak("紅燈區：穿泳衣遮住的胸部、屁股和私密處，是絕對不能隨便讓別人看或摸的隱私部位！");
+      }
+
+      if (checkedZones.size === 3) {
+        setTimeout(() => {
+          document.getElementById('task-1').innerText = "✅ 太棒了！你認識身體紅綠燈了，請翻下一頁";
+          unlockNext(1);
+        }, 1200);
+      }
+    }
+
+    // 第 3 頁
+    let p3Stopped = false;
+    function sayStop() {
+      if (p3Stopped) return;
+      p3Stopped = true;
+      sfxShield();
+      document.getElementById('p3-hedgehog-card').classList.add('shield-active');
+      document.getElementById('p3-hedgehog-icon').innerText = "🦔🛡️";
+      document.getElementById('fox-label').innerText = "小狐狸退後道歉了";
+      document.getElementById('task-2').innerText = "✅ 勇敢說不成功！防護罩擋住了不舒服的觸碰";
+      speak("皮皮看著小狐狸大聲說：我不喜歡被捏臉，請停下來！小狐狸嚇了一跳，趕快把手收回去說對不起！");
+      unlockNext(2);
+    }
+
+    // 第 4 頁
+    function checkSecret(opt) {
+      ['sec-a', 'sec-b'].forEach(id => document.getElementById(id).classList.remove('correct', 'wrong'));
+      if (opt === 'B') {
+        document.getElementById('sec-b').classList.add('correct');
+        document.getElementById('task-3').innerText = "✅ 答對了！壞秘密絕對不能幫忙保守！";
+        speak("答對了！只要有人碰你的隱私部位，還叫你不能告訴大人，這就是危險的壞秘密，一定要馬上說出來！");
+        unlockNext(3);
+      } else {
+        document.getElementById('sec-a').classList.add('wrong');
+        playTone(200, 'triangle', 0.25);
+        speak("準備生日驚喜派對會讓媽媽很開心，這是安全的好秘密喔！再點選另一個看看吧！");
+      }
+    }
+
+    // 第 5 頁
+    function checkAction(opt) {
+      ['act-a', 'act-b'].forEach(id => document.getElementById(id).classList.remove('correct', 'wrong'));
+      if (opt === 'B') {
+        document.getElementById('act-b').classList.add('correct');
+        document.getElementById('task-4').innerText = "✅ 太聰明了！信任的大人會保護你！";
+        speak("答對了！遇到不舒服或害怕的事，趕快離開現場並告訴爸爸、媽媽或老師，大人一定會保護你，這絕對不是你的錯！");
+        unlockNext(4);
+      } else {
+        document.getElementById('act-a').classList.add('wrong');
+        playTone(200, 'triangle', 0.25);
+        speak("如果不敢說出來，壞人可能會繼續欺負你喔！勇敢告訴爸爸媽媽或老師才是最安全的做法，再選一次吧！");
+      }
+    }
+
+    function restartBook() {
+      checkedZones.clear();
+      p3Stopped = false;
+      document.getElementById('p1-card').classList.remove('shield-active');
+      document.getElementById('p1-label').innerText = "小刺蝟皮皮（點我啟動防護罩！）";
+      document.getElementById('zone-count').innerText = "0";
+      ['z-green', 'z-yellow', 'z-red'].forEach(id => document.getElementById(id).classList.remove('checked'));
+      document.getElementById('p3-hedgehog-card').classList.remove('shield-active');
+      document.getElementById('p3-hedgehog-icon').innerText = "🦔😣";
+      document.getElementById('fox-label').innerText = "想亂捏臉的小狐狸";
+      ['sec-a', 'sec-b', 'act-a', 'act-b'].forEach(id => document.getElementById(id).classList.remove('correct', 'wrong'));
+      for (let i = 0; i < 5; i++) {
+        document.getElementById(`next-${i}`).disabled = true;
+      }
+      goToPage(0);
+    }
+
+    window.addEventListener('load', () => {
+      document.body.addEventListener('click', function initAudio() {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        document.body.removeEventListener('click', initAudio);
+      }, { once: true });
+    });
+  </script>
+</body>
+</html>

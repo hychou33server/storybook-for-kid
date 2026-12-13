@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>小兔子逛大超市 — 互動翻頁繪本</title>
+  <style>
+    :root {
+      --book-cover: #e07a5f;
+      --page-paper: #fdfbf7;
+      --ink-dark: #2b2d42;
+      --accent-green: #2a9d8f;
+      --accent-blue: #3a86ff;
+      --accent-orange: #f4a261;
+      --accent-red: #e63946;
+      --accent-gold: #fcbf49;
+    }
+
+    * { box-sizing: border-box; user-select: none; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background: radial-gradient(circle at center, #fae1dd 0%, #f8ad9d 100%);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      color: var(--ink-dark);
+    }
+
+    .timeline-header {
+      width: 92%;
+      max-width: 900px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.94);
+      padding: 10px 20px;
+      border-radius: 30px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    }
+
+    .book-title {
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: var(--book-cover);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .timeline-dots {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #e0e0e0;
+      color: #666;
+      font-size: 0.85rem;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+    }
+
+    .dot.active {
+      background: var(--accent-orange);
+      color: white;
+      transform: scale(1.15);
+      box-shadow: 0 2px 8px rgba(244, 162, 97, 0.5);
+    }
+
+    .dot.done {
+      background: var(--accent-green);
+      color: white;
+    }
+
+    .book-viewport {
+      width: 92%;
+      max-width: 900px;
+      height: 76vh;
+      max-height: 580px;
+      perspective: 2000px;
+      position: relative;
+    }
+
+    .book-frame {
+      width: 100%;
+      height: 100%;
+      background: var(--book-cover);
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: 0 20px 45px rgba(0,0,0,0.28), inset 0 0 10px rgba(0,0,0,0.2);
+      position: relative;
+    }
+
+    .page {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      background: var(--page-paper);
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.12);
+      display: flex;
+      flex-direction: column;
+      transform-origin: left center;
+      transition: transform 0.85s cubic-bezier(0.645, 0.045, 0.355, 1), opacity 0.4s ease;
+      backface-visibility: hidden;
+      overflow: hidden;
+      border-left: 8px solid #dcd4c8;
+    }
+
+    .page.flipped {
+      transform: rotateY(-175deg);
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .page.hidden-next {
+      transform: rotateY(0deg);
+      z-index: 1;
+    }
+
+    .page.current {
+      transform: rotateY(0deg);
+      z-index: 10;
+    }
+
+    .stage {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.6s ease;
+    }
+
+    .bg-p1 { background: linear-gradient(180deg, #bde0fe 0%, #eaf4f4 65%, #a8dadc 65%, #457b9d 100%); }
+    .bg-p2 { background: linear-gradient(180deg, #fff3b0 0%, #ffe5d9 65%, #f4a261 65%, #e76f51 100%); }
+    .bg-p3 { background: linear-gradient(180deg, #e0fbfc 0%, #edf6f9 65%, #d8e2dc 65%, #9db4c0 100%); }
+    .bg-p4 { background: linear-gradient(180deg, #fde4cf 0%, #fbf8cc 65%, #b7e4c7 65%, #74c69d 100%); }
+    .bg-p5 { background: linear-gradient(180deg, #fefae0 0%, #faedcd 65%, #ccd5ae 65%, #a3b18a 100%); }
+    .bg-p6 { background: linear-gradient(180deg, #d8f3dc 0%, #b7e4c7 65%, #74c69d 65%, #40916c 100%); }
+
+    .puppet {
+      position: relative;
+      filter: drop-shadow(4px 6px 5px rgba(0,0,0,0.2));
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      text-align: center;
+    }
+
+    .puppet-card {
+      background: white;
+      border: 3px dashed #d6ccc2;
+      border-radius: 24px;
+      padding: 14px 22px;
+      display: inline-block;
+    }
+
+    .emoji-xl { font-size: 90px; line-height: 1.1; }
+    .emoji-lg { font-size: 62px; line-height: 1.1; }
+    .emoji-md { font-size: 44px; line-height: 1.1; }
+
+    .puppet-name {
+      display: block;
+      margin-top: 6px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #444;
+      background: rgba(255,255,255,0.95);
+      padding: 3px 12px;
+      border-radius: 10px;
+    }
+
+    .clickable { cursor: pointer; }
+    .clickable:hover { transform: scale(1.08) rotate(-2deg); }
+    .clickable:active { transform: scale(0.95); }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    .floating { animation: float 2.4s ease-in-out infinite; }
+
+    /* 選擇題與人物卡片 */
+    .choice-grid {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 0 20px;
+    }
+    .choice-btn {
+      background: white;
+      border: 3px solid #d6ccc2;
+      border-radius: 18px;
+      padding: 14px 18px;
+      width: 215px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.08);
+      text-align: center;
+    }
+    .choice-btn:hover {
+      transform: translateY(-5px);
+      border-color: var(--accent-blue);
+    }
+    .choice-btn.correct {
+      border-color: var(--accent-green);
+      background: #e6f6f4;
+    }
+    .choice-btn.wrong {
+      border-color: var(--accent-orange);
+      background: #fff3e6;
+    }
+
+    .story-footer {
+      background: white;
+      padding: 18px 24px;
+      border-top: 2px solid #f0ebe1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .narration-text {
+      font-size: 1.15rem;
+      line-height: 1.6;
+      font-weight: 600;
+      color: var(--ink-dark);
+      min-height: 3.6rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .task-badge {
+      display: inline-block;
+      background: #fff3cd;
+      color: #856404;
+      border: 1px solid #ffeeba;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin: 0 auto;
+    }
+
+    .nav-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    .btn {
+      padding: 10px 22px;
+      border-radius: 25px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-prev { background: #e9ecef; color: #495057; }
+    .btn-prev:hover:not(:disabled) { background: #dee2e6; }
+    .btn-prev:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-audio { background: #edf2f4; color: var(--accent-blue); border: 2px solid var(--accent-blue); }
+    .btn-audio:hover { background: var(--accent-blue); color: white; }
+
+    .btn-next {
+      background: var(--accent-green);
+      color: white;
+      box-shadow: 0 4px 12px rgba(42, 157, 143, 0.35);
+    }
+    .btn-next:hover:not(:disabled) { background: #21867a; transform: translateY(-2px); }
+    .btn-next:disabled {
+      background: #adb5bd;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .badge-award {
+      background: linear-gradient(135deg, #ffd166, #f4a261);
+      color: #5c3a00;
+      padding: 14px 28px;
+      border-radius: 20px;
+      border: 4px solid white;
+      box-shadow: 0 10px 25px rgba(244, 162, 97, 0.4);
+      font-weight: 900;
+      font-size: 1.18rem;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="timeline-header">
+    <div class="book-title">🛒 《小兔子逛大超市》</div>
+    <div class="timeline-dots" id="timelineDots">
+      <div class="dot active" data-step="0">1</div>
+      <div class="dot" data-step="1">2</div>
+      <div class="dot" data-step="2">3</div>
+      <div class="dot" data-step="3">4</div>
+      <div class="dot" data-step="4">5</div>
+      <div class="dot" data-step="5">6</div>
+    </div>
+  </div>
+
+  <div class="book-viewport">
+    <div class="book-frame">
+
+      <!-- 第 1 頁：過馬路安全 -->
+      <div class="page current" id="page-0">
+        <div class="stage bg-p1">
+          <div class="puppet clickable floating" onclick="p1TapHoldHand()">
+            <div class="puppet-card"><div class="emoji-xl">🐇🤝🐰</div></div>
+            <span class="puppet-name">牽緊兔媽媽的手（點我牽手）</span>
+          </div>
+          <div class="puppet" style="margin-left: 35px;">
+            <div class="puppet-card"><div class="emoji-lg">🚦🏪</div></div>
+            <span class="puppet-name">斑馬線與大超市</span>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-0">🚦 安全任務 1：過馬路進超市前，快點擊「牽緊兔媽媽的手」！</div>
+          <div class="narration-text" id="text-0">
+            週末早上，小兔子球球和兔媽媽一起走到大超市買紅蘿蔔。馬路上的車子好多，出發前要先做什麼呢？
+          </div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" disabled>⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-0" disabled onclick="goToPage(1)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 2 頁：走失第一時間冷靜留在原地 -->
+      <div class="page hidden-next" id="page-1">
+        <div class="stage bg-p2">
+          <div class="puppet">
+            <div class="puppet-card"><div class="emoji-lg" id="p2-bunny">🐰💦</div></div>
+            <span class="puppet-name">找不到媽媽的小兔子</span>
+          </div>
+          <div class="choice-grid" style="margin-left: 20px;">
+            <div class="choice-btn" id="p2-run" onclick="p2Choose('run')">
+              <div class="emoji-md">🏃‍♂️🚪</div>
+              <div style="font-weight:800; margin:4px 0;">衝出超市大街找人</div>
+              <div style="font-size:0.82rem; color:#666;">到處亂跑大哭</div>
+            </div>
+            <div class="choice-btn" id="p2-stay" onclick="p2Choose('stay')">
+              <div class="emoji-md">🛑👀</div>
+              <div style="font-weight:800; margin:4px 0;">冷靜留在明亮原地</div>
+              <div style="font-size:0.82rem; color:#666;">不隨便跑出大門口</div>
+            </div>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-1">🛑 安全任務 2：發現跟媽媽走散了，第一步該怎麼做才不會更危險？</div>
+          <div class="narration-text" id="text-1">
+            超市裡人山人海，球球看玩具看得太入迷，一轉頭發現兔媽媽不見了！這時候球球該怎麼辦？
+          </div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(0)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-1" disabled onclick="goToPage(2)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 3 頁：找對安全求助對象 -->
+      <div class="page hidden-next" id="page-2">
+        <div class="stage bg-p3" style="flex-direction: column;">
+          <div style="font-weight:800; margin-bottom:10px; background:white; padding:6px 16px; border-radius:14px;">
+            請從下面三個人之中，選出「最安全」的求助對象！
+          </div>
+          <div class="choice-grid">
+            <div class="choice-btn" id="help-stranger" onclick="p3Choose('stranger')">
+              <div class="emoji-md">🕶️🍭</div>
+              <div style="font-weight:800; margin:6px 0;">拿糖果的陌生叔叔</div>
+              <div style="font-size:0.82rem; color:#666;">「跟我上車去吃糖吧」</div>
+            </div>
+
+            <div class="choice-btn" id="help-staff" onclick="p3Choose('staff')">
+              <div class="emoji-md">👩‍💼📛</div>
+              <div style="font-weight:800; margin:6px 0;">穿制服戴名牌的店員</div>
+              <div style="font-size:0.82rem; color:#666;">站在服務台的工作人員</div>
+            </div>
+
+            <div class="choice-btn" id="help-kid" onclick="p3Choose('kid')">
+              <div class="emoji-md">👶🍼</div>
+              <div style="font-weight:800; margin:6px 0;">推車裡的小寶寶</div>
+              <div style="font-size:0.82rem; color:#666;">還不會說話的小嬰兒</div>
+            </div>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-2">🆘 安全任務 3：點擊超市裡「最安全的大人」幫忙廣播找媽媽！</div>
+          <div class="narration-text" id="text-2">
+            球球深呼吸冷靜下來，決定找大人幫忙聯絡媽媽。他應該向哪一位求助呢？
+          </div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(1)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-2" disabled onclick="goToPage(3)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 4 頁：求助資訊卡片（說出父母名字與電話） -->
+      <div class="page hidden-next" id="page-3">
+        <div class="stage bg-p4">
+          <div class="puppet">
+            <div class="puppet-card"><div class="emoji-lg">👩‍💼🎙️</div></div>
+            <span class="puppet-name">服務台店員阿姨</span>
+          </div>
+          <div class="choice-grid" style="margin-left: 20px;">
+            <div class="choice-btn" id="info-card" onclick="p4TapInfo()">
+              <div class="emoji-md">🪪📞</div>
+              <div style="font-weight:800; margin:6px 0;">點我說出安全資訊</div>
+              <div style="font-size:0.82rem; color:#666;">「我叫球球，媽媽叫兔美美，電話是…」</div>
+            </div>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-3">📢 安全任務 4：點擊「安全資訊卡」，練習告訴店員爸爸媽媽的名字！</div>
+          <div class="narration-text" id="text-3">
+            店員阿姨溫柔地問：「小朋友別怕，你記得爸爸或媽媽的名字嗎？」快點一點卡片回答吧！
+          </div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(2)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-3" disabled onclick="goToPage(4)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 5 頁：防誘拐安全思辨選擇題 -->
+      <div class="page hidden-next" id="page-4">
+        <div class="stage bg-p5" style="flex-direction: column;">
+          <div style="display:flex; align-items:center; gap:16px; margin-bottom:14px;">
+            <div class="emoji-lg">🐰</div>
+            <div style="background:white; padding:10px 18px; border-radius:16px; font-weight:bold; box-shadow:0 4px 8px rgba(0,0,0,0.08);">
+              「如果在等媽媽時，有不認識的人說『你媽媽叫我來帶你走』，該怎麼辦？」
+            </div>
+          </div>
+
+          <div class="choice-grid">
+            <div class="choice-btn" id="opt-a" onclick="chooseOption('A')">
+              <div class="emoji-md">🚶‍♂️❓</div>
+              <div style="font-weight:800; margin:6px 0;">乖乖牽他的手跟他走</div>
+              <div style="font-size:0.85rem; color:#666;">相信陌生人的話</div>
+            </div>
+
+            <div class="choice-btn" id="opt-b" onclick="chooseOption('B')">
+              <div class="emoji-md">🙅‍♂️🏪</div>
+              <div style="font-weight:800; margin:6px 0;">大聲拒絕並留在店員身邊</div>
+              <div style="font-size:0.85rem; color:#666;">絕對不跟陌生人離開</div>
+            </div>
+
+            <div class="choice-btn" id="opt-c" onclick="chooseOption('C')">
+              <div class="emoji-md">🎁😮</div>
+              <div style="font-weight:800; margin:6px 0;">拿了他的禮物就跟著去</div>
+              <div style="font-size:0.85rem; color:#666;">為了玩具答應他</div>
+            </div>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-4">🛡️ 防走失終極考驗：選出最保護自己的安全守則！</div>
+          <div class="narration-text" id="text-4">
+            在服務台等媽媽廣播的時候，如果遇到陌生人搭話，球球應該怎麼保護自己呢？
+          </div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(3)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-4" disabled onclick="goToPage(5)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 6 頁：結尾與徽章 -->
+      <div class="page hidden-next" id="page-5">
+        <div class="stage bg-p6" style="flex-direction: column;">
+          <div style="display:flex; align-items:flex-end; gap:18px;">
+            <div class="puppet floating"><div class="puppet-card"><div class="emoji-lg">🐇❤️</div></div></div>
+            <div class="puppet"><div class="puppet-card"><div class="emoji-xl">🐰🥕</div></div></div>
+            <div class="puppet floating" style="animation-delay:0.4s;"><div class="puppet-card"><div class="emoji-lg">👩‍💼👍</div></div></div>
+          </div>
+          <div class="badge-award">
+            🏅 恭喜獲得「外出安全小尖兵」守護徽章！
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" style="background:#d4edda; color:#155724; border-color:#c3e6cb;">🎉 閱讀完成！你已經把防走失安全守則全部記牢囉！</div>
+          <div class="narration-text" id="text-5">
+            聽到廣播的兔媽媽很快跑來服務台緊緊抱住球球！記住「牽緊大人手、走散留原地、找穿制服店員、不跟陌生人走」，外出就能平平安安！
+          </div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(4)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" style="background:var(--accent-orange);" onclick="restartBook()">🔄 再讀一次故事</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    let currentPage = 0;
+    const totalPages = 6;
+    const pageScripts = [
+      "週末早上，小兔子球球和兔媽媽一起走到大超市買紅蘿蔔。過馬路進超市前，要先點擊牽緊兔媽媽的手喔！",
+      "超市裡人山人海，球球一轉頭發現兔媽媽不見了！走散的第一時間，球球該怎麼做才不會更危險呢？",
+      "球球深呼吸冷靜下來，決定找大人幫忙聯絡媽媽。請從下面三個人之中，選出最安全的求助對象！",
+      "店員阿姨溫柔地問：小朋友別怕，你記得爸爸或媽媽的名字嗎？快點擊安全資訊卡回答吧！",
+      "在服務台等媽媽的時候，如果有不認識的人說你媽媽叫我來帶你走，球球應該怎麼保護自己呢？",
+      "聽到廣播的兔媽媽很快跑來服務台緊緊抱住球球！恭喜你獲得外出安全小尖兵守護徽章！"
+    ];
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playTone(freq, type, duration, delay = 0) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+      gain.gain.setValueAtTime(0.18, audioCtx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime + delay);
+      osc.stop(audioCtx.currentTime + delay + duration);
+    }
+
+    function sfxPageFlip() {
+      playTone(250, 'triangle', 0.15, 0);
+      playTone(350, 'triangle', 0.18, 0.08);
+    }
+
+    function sfxSuccess() {
+      playTone(523.25, 'sine', 0.16, 0);
+      playTone(659.25, 'sine', 0.16, 0.11);
+      playTone(783.99, 'sine', 0.16, 0.22);
+      playTone(1046.5, 'sine', 0.35, 0.33);
+    }
+
+    function speak(text) {
+      document.getElementById(`text-${currentPage}`).innerText = text;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'zh-TW';
+        utter.rate = 0.95;
+        utter.pitch = 1.05;
+        window.speechSynthesis.speak(utter);
+      }
+    }
+
+    function replayVoice() {
+      speak(document.getElementById(`text-${currentPage}`).innerText);
+    }
+
+    function goToPage(targetIndex) {
+      if (targetIndex < 0 || targetIndex >= totalPages) return;
+      sfxPageFlip();
+
+      for (let i = 0; i < totalPages; i++) {
+        const pageEl = document.getElementById(`page-${i}`);
+        pageEl.classList.remove('current', 'flipped', 'hidden-next');
+        if (i < targetIndex) {
+          pageEl.classList.add('flipped');
+        } else if (i === targetIndex) {
+          pageEl.classList.add('current');
+        } else {
+          pageEl.classList.add('hidden-next');
+        }
+      }
+
+      const dots = document.querySelectorAll('.dot');
+      dots.forEach((dot, idx) => {
+        dot.classList.remove('active', 'done');
+        if (idx < targetIndex) dot.classList.add('done');
+        if (idx === targetIndex) dot.classList.add('active');
+      });
+
+      currentPage = targetIndex;
+      if (currentPage === 5) sfxSuccess();
+      speak(pageScripts[currentPage]);
+    }
+
+    function unlockNext(pageIdx) {
+      const btn = document.getElementById(`next-${pageIdx}`);
+      if (btn && btn.disabled) {
+        btn.disabled = false;
+        sfxSuccess();
+      }
+    }
+
+    function p1TapHoldHand() {
+      speak("太棒了！過馬路與在人多的地方，緊緊牽好大人的手不亂跑，是最安全的第一步！請翻下一頁！");
+      unlockNext(0);
+    }
+
+    function p2Choose(choice) {
+      document.getElementById('p2-run').classList.remove('correct', 'wrong');
+      document.getElementById('p2-stay').classList.remove('correct', 'wrong');
+
+      if (choice === 'stay') {
+        document.getElementById('p2-stay').classList.add('correct');
+        document.getElementById('p2-bunny').innerText = "🐰😌";
+        document.getElementById('task-1').innerText = "✅ 答對了！留在明亮安全的地方不亂跑，媽媽才找得到！";
+        speak("答對了！走散時千萬不要跑出大門口，留在明亮安全的超市裡面，爸爸媽媽才會回來找到你！");
+        unlockNext(1);
+      } else {
+        document.getElementById('p2-run').classList.add('wrong');
+        playTone(180, 'triangle', 0.25);
+        speak("衝出超市馬路非常危險，而且會離媽媽越來越遠喔！再選選看另一個安全做法！");
+      }
+    }
+
+    function p3Choose(choice) {
+      ['help-stranger', 'help-staff', 'help-kid'].forEach(id => {
+        document.getElementById(id).classList.remove('correct', 'wrong');
+      });
+
+      if (choice === 'staff') {
+        document.getElementById('help-staff').classList.add('correct');
+        document.getElementById('task-2').innerText = "✅ 找對人了！穿制服戴名牌的店員最值得信任！";
+        speak("答對了！穿著超市制服、戴著工作名牌的店員阿姨可以幫忙用廣播找媽媽，是最安全的求助對象！");
+        unlockNext(2);
+      } else if (choice === 'stranger') {
+        document.getElementById('help-stranger').classList.add('wrong');
+        playTone(180, 'triangle', 0.25);
+        speak("危險！絕對不可以拿陌生人的糖果或跟他走，要找穿制服的店員或警察叔叔喔！再選一次！");
+      } else {
+        document.getElementById('help-kid').classList.add('wrong');
+        playTone(180, 'triangle', 0.25);
+        speak("小寶寶年紀太小還沒有辦法幫忙喔，找找看哪一位是超市的工作人員吧！");
+      }
+    }
+
+    function p4TapInfo() {
+      document.getElementById('info-card').classList.add('correct');
+      document.getElementById('task-3').innerText = "✅ 說得真清楚！店員阿姨已經開始廣播找兔媽媽囉！";
+      speak("叮咚叮咚！服務台廣播：請兔美美小姐到服務台，您的小兔子球球在這裡等您！平時記住家人名字與電話真的很有用喔！");
+      unlockNext(3);
+    }
+
+    function chooseOption(opt) {
+      ['opt-a', 'opt-b', 'opt-c'].forEach(id => {
+        document.getElementById(id).classList.remove('correct', 'wrong');
+      });
+
+      if (opt === 'B') {
+        document.getElementById('opt-b').classList.add('correct');
+        document.getElementById('task-4').innerText = "✅ 答對了！絕對不跟陌生人離開，安穩待在店員身邊！";
+        speak("答對了！除了爸爸媽媽親自來接，任何陌生人說的話都不能相信，大聲拒絕並留在店員身邊最安全！");
+        unlockNext(4);
+      } else if (opt === 'A') {
+        document.getElementById('opt-a').classList.add('wrong');
+        playTone(180, 'triangle', 0.25);
+        speak("不可以跟陌生人走喔！就算對方說認識爸爸媽媽，沒有經過爸爸媽媽親口同意也絕對不能跟他離開！");
+      } else if (opt === 'C') {
+        document.getElementById('opt-c').classList.add('wrong');
+        playTone(180, 'triangle', 0.25);
+        speak("陌生人的禮物或零食可能有危險，絕對不能因為想要禮物就跟他走喔！再選選看！");
+      }
+    }
+
+    function restartBook() {
+      document.getElementById('p2-bunny').innerText = "🐰💦";
+      ['p2-run', 'p2-stay', 'help-stranger', 'help-staff', 'help-kid', 'info-card', 'opt-a', 'opt-b', 'opt-c'].forEach(id => {
+        document.getElementById(id).classList.remove('correct', 'wrong');
+      });
+      for (let i = 0; i < 5; i++) {
+        document.getElementById(`next-${i}`).disabled = true;
+      }
+      goToPage(0);
+    }
+
+    window.addEventListener('load', () => {
+      document.body.addEventListener('click', function initAudio() {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        document.body.removeEventListener('click', initAudio);
+      }, { once: true });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>小企鵝波波的第一百次滑倒 — 互動翻頁繪本</title>
+  <style>
+    :root {
+      --bg-ice: #e0fbfc;
+      --book-cover: #3d5a80;
+      --page-paper: #fdfbf7;
+      --ink-dark: #293241;
+      --accent-blue: #0077b6;
+      --accent-cyan: #00b4d8;
+      --accent-green: #2a9d8f;
+      --accent-orange: #ee6c4d;
+    }
+
+    * { box-sizing: border-box; user-select: none; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background: radial-gradient(circle at center, #e0fbfc 0%, #98c1d9 100%);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      color: var(--ink-dark);
+    }
+
+    .timeline-header {
+      width: 92%;
+      max-width: 900px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.9);
+      padding: 10px 20px;
+      border-radius: 30px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+
+    .book-title {
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: var(--accent-blue);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .timeline-dots {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #e0e0e0;
+      color: #666;
+      font-size: 0.85rem;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+    }
+
+    .dot.active {
+      background: var(--accent-orange);
+      color: white;
+      transform: scale(1.15);
+      box-shadow: 0 2px 8px rgba(238, 108, 77, 0.5);
+    }
+
+    .dot.done {
+      background: var(--accent-green);
+      color: white;
+    }
+
+    .book-viewport {
+      width: 92%;
+      max-width: 900px;
+      height: 76vh;
+      max-height: 580px;
+      perspective: 2000px;
+      position: relative;
+    }
+
+    .book-frame {
+      width: 100%;
+      height: 100%;
+      background: var(--book-cover);
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.22), inset 0 0 10px rgba(0,0,0,0.15);
+      position: relative;
+    }
+
+    .page {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      background: var(--page-paper);
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      display: flex;
+      flex-direction: column;
+      transform-origin: left center;
+      transition: transform 0.85s cubic-bezier(0.645, 0.045, 0.355, 1), opacity 0.4s ease;
+      backface-visibility: hidden;
+      overflow: hidden;
+      border-left: 8px solid #d8e2dc;
+    }
+
+    .page.flipped {
+      transform: rotateY(-175deg);
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .page.hidden-next {
+      transform: rotateY(0deg);
+      z-index: 1;
+    }
+
+    .page.current {
+      transform: rotateY(0deg);
+      z-index: 10;
+    }
+
+    .stage {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.6s ease;
+      gap: 24px;
+      padding: 16px;
+    }
+
+    .bg-p1 { background: linear-gradient(180deg, #caf0f8 0%, #ade8f4 65%, #ffffff 65%, #e0fbfc 100%); }
+    .bg-p2 { background: linear-gradient(180deg, #90e0ef 0%, #caf0f8 65%, #e0fbfc 65%, #bde0fe 100%); }
+    .bg-p3 { background: linear-gradient(180deg, #a2d2ff 0%, #cdb4db 65%, #f8f9fa 65%, #dee2e6 100%); }
+    .bg-p4 { background: linear-gradient(180deg, #fefae0 0%, #e9edc9 65%, #d8f3dc 65%, #b7e4c7 100%); }
+    .bg-p5 { background: linear-gradient(180deg, #bde0fe 0%, #ffc8dd 65%, #e0fbfc 65%, #98c1d9 100%); }
+    .bg-p6 { background: linear-gradient(180deg, #ffd166 0%, #caf0f8 65%, #ffffff 65%, #90e0ef 100%); }
+
+    .puppet {
+      position: relative;
+      filter: drop-shadow(4px 6px 5px rgba(0,0,0,0.2));
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      text-align: center;
+    }
+
+    .puppet-card {
+      background: white;
+      border: 3px dashed #98c1d9;
+      border-radius: 24px;
+      padding: 14px 22px;
+      display: inline-block;
+    }
+
+    .emoji-xl { font-size: 90px; line-height: 1.1; }
+    .emoji-lg { font-size: 62px; line-height: 1.1; }
+    .emoji-md { font-size: 44px; line-height: 1.1; }
+
+    .puppet-name {
+      display: block;
+      margin-top: 6px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #3d5a80;
+      background: rgba(255,255,255,0.92);
+      padding: 4px 12px;
+      border-radius: 12px;
+    }
+
+    .clickable { cursor: pointer; }
+    .clickable:hover { transform: scale(1.08) rotate(-2deg); }
+    .clickable:active { transform: scale(0.95); }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    .floating { animation: float 2.4s ease-in-out infinite; }
+
+    .slipped {
+      transform: rotate(85deg) translateY(20px);
+    }
+
+    /* 第 3 頁：勇氣能量條 */
+    .courage-box {
+      position: absolute;
+      top: 16px;
+      right: 18px;
+      background: white;
+      padding: 10px 14px;
+      border-radius: 14px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .meter-bar {
+      width: 24px;
+      height: 100px;
+      background: #eee;
+      border-radius: 12px;
+      margin: 6px auto;
+      position: relative;
+      overflow: hidden;
+      border: 2px solid #ccc;
+    }
+    .meter-fill {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 10%;
+      background: linear-gradient(0deg, #00b4d8, #ffd166);
+      transition: height 0.4s ease;
+    }
+
+    /* 第 4 頁 & 第 5 頁卡片 */
+    .card-grid {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 0 16px;
+    }
+    .tip-card, .choice-btn {
+      background: white;
+      border: 3px solid #98c1d9;
+      border-radius: 18px;
+      padding: 14px 16px;
+      width: 215px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.08);
+      text-align: center;
+    }
+    .tip-card:hover, .choice-btn:hover {
+      transform: translateY(-5px);
+      border-color: var(--accent-blue);
+    }
+    .tip-card.checked, .choice-btn.correct {
+      border-color: var(--accent-green);
+      background: #e6f6f4;
+    }
+    .choice-btn.wrong {
+      border-color: var(--accent-orange);
+      background: #fff3e6;
+    }
+
+    .story-footer {
+      background: white;
+      padding: 14px 22px;
+      border-top: 2px solid #e0fbfc;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .narration-text {
+      font-size: 1.12rem;
+      line-height: 1.55;
+      font-weight: 600;
+      color: var(--ink-dark);
+      min-height: 3.4rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .task-badge {
+      display: inline-block;
+      background: #e0fbfc;
+      color: #005f73;
+      border: 1px solid #94d2bd;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin: 0 auto;
+    }
+
+    .nav-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    .btn {
+      padding: 9px 20px;
+      border-radius: 25px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-prev { background: #e9ecef; color: #495057; }
+    .btn-prev:hover:not(:disabled) { background: #dee2e6; }
+    .btn-prev:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-audio { background: #edf2f4; color: var(--accent-blue); border: 2px solid var(--accent-blue); }
+    .btn-audio:hover { background: var(--accent-blue); color: white; }
+
+    .btn-next {
+      background: var(--accent-green);
+      color: white;
+      box-shadow: 0 4px 12px rgba(42, 157, 143, 0.35);
+    }
+    .btn-next:hover:not(:disabled) { background: #21867a; transform: translateY(-2px); }
+    .btn-next:disabled {
+      background: #adb5bd;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .badge-award {
+      background: linear-gradient(135deg, #ffd166, #ee6c4d);
+      color: white;
+      padding: 14px 24px;
+      border-radius: 20px;
+      border: 4px solid white;
+      box-shadow: 0 10px 25px rgba(238, 108, 77, 0.4);
+      font-weight: 900;
+      font-size: 1.15rem;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="timeline-header">
+    <div class="book-title">🐧 《小企鵝波波的第一百次滑倒》</div>
+    <div class="timeline-dots" id="timelineDots">
+      <div class="dot active" data-step="0">1</div>
+      <div class="dot" data-step="1">2</div>
+      <div class="dot" data-step="2">3</div>
+      <div class="dot" data-step="3">4</div>
+      <div class="dot" data-step="4">5</div>
+      <div class="dot" data-step="5">6</div>
+    </div>
+  </div>
+
+  <div class="book-viewport">
+    <div class="book-frame">
+
+      <!-- 第 1 頁 -->
+      <div class="page current" id="page-0">
+        <div class="stage bg-p1">
+          <div class="puppet clickable floating" onclick="p1TapPenguin()">
+            <div class="puppet-card">
+              <div class="emoji-xl">🐧⛸️</div>
+            </div>
+            <span class="puppet-name">小企鵝波波（點我打招呼！）</span>
+          </div>
+          <div class="puppet clickable" onclick="p1TapPoster()">
+            <div class="puppet-card">
+              <div class="emoji-xl">🎪❄️</div>
+            </div>
+            <span class="puppet-name">南極冰雪溜冰大賽海報</span>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-0">✨ 互動任務：點一點剛穿上溜冰鞋的小企鵝波波！</div>
+          <div class="narration-text" id="text-0">南極下個月要舉辦「冰雪溜冰大賽」了！小企鵝波波穿上亮晶晶的新冰刀鞋，好想參加表演！</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" disabled>⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-0" disabled onclick="goToPage(1)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 2 頁 -->
+      <div class="page hidden-next" id="page-1">
+        <div class="stage bg-p2">
+          <div class="puppet clickable" id="p2-penguin" onclick="p2Slip()">
+            <div class="puppet-card">
+              <div class="emoji-xl" id="p2-emoji">🐧⛸️</div>
+            </div>
+            <span class="puppet-name" id="p2-label">站在冰面上的波波（點我滑行！）</span>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-1">⚡ 互動任務：點一點波波，看看他第一次踏上冰面會發生什麼事！</div>
+          <div class="narration-text" id="text-1">波波深吸一口氣，右腳剛踏上滑溜溜的冰面，結果……</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(0)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-1" disabled onclick="goToPage(2)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 3 頁 -->
+      <div class="page hidden-next" id="page-2">
+        <div class="stage bg-p3">
+          <div class="courage-box">
+            <div>勇氣能量</div>
+            <div class="meter-bar">
+              <div class="meter-fill" id="courage-fill"></div>
+            </div>
+            <div id="courage-text">10%</div>
+          </div>
+
+          <div class="puppet slipped" id="p3-penguin">
+            <div class="puppet-card">
+              <div class="emoji-xl" id="p3-emoji">🐧💫</div>
+            </div>
+            <span class="puppet-name">屁股痛痛的波波</span>
+          </div>
+
+          <div class="puppet clickable floating" onclick="cheerUp()">
+            <div class="puppet-card">
+              <div class="emoji-xl">❄️👏</div>
+            </div>
+            <span class="puppet-name">點我拍拍雪花加油（還需 <span id="cheer-count">3</span> 次）</span>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-2">💪 互動任務：連續點擊「拍拍雪花加油」3 次，幫波波重新站起來！</div>
+          <div class="narration-text" id="text-2">「哎呀好痛！」波波覺得好丟臉，鼻子酸酸的想放棄。快幫他拍拍身上的雪花、給他加油吧！</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(1)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-2" disabled onclick="goToPage(3)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 4 頁 -->
+      <div class="page hidden-next" id="page-3">
+        <div class="stage bg-p4" style="flex-direction: column; gap: 14px;">
+          <div style="font-weight: 800; color: #005f73; background: white; padding: 6px 16px; border-radius: 14px;">
+            海豹教練說：「跌倒沒關係，我們來看看怎麼調整姿勢！」（點開 3 張祕訣卡）
+          </div>
+          <div class="card-grid">
+            <div class="tip-card" id="tip-1" onclick="checkTip(1)">
+              <div class="emoji-md">🦵✨</div>
+              <div style="font-weight: 800; margin: 6px 0;">1. 膝蓋微彎</div>
+              <div style="font-size: 0.85rem; color: #555;">身體重心放低才不會向後仰倒</div>
+            </div>
+            <div class="tip-card" id="tip-2" onclick="checkTip(2)">
+              <div class="emoji-md">🐧👐</div>
+              <div style="font-weight: 800; margin: 6px 0;">2. 張開雙翅</div>
+              <div style="font-size: 0.85rem; color: #555;">像小飛機一樣左右保持平衡</div>
+            </div>
+            <div class="tip-card" id="tip-3" onclick="checkTip(3)">
+              <div class="emoji-md">👀➡️</div>
+              <div style="font-weight: 800; margin: 6px 0;">3. 眼睛看前方</div>
+              <div style="font-size: 0.85rem; color: #555;">不一直盯著地板看，勇敢往前滑</div>
+            </div>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-3">📖 互動任務：依序點開 3 張「溜冰小祕訣」卡片，幫波波學會平衡方法！</div>
+          <div class="narration-text" id="text-3">波波擦乾眼淚，決定從每一次跌倒中找出原因！點點看這三張溜冰祕訣卡吧！</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(2)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-3" disabled onclick="goToPage(4)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 5 頁 -->
+      <div class="page hidden-next" id="page-4">
+        <div class="stage bg-p5" style="flex-direction: column; gap: 12px;">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <span class="emoji-md">🐧💦</span>
+            <span style="background: white; padding: 8px 14px; border-radius: 14px; font-weight: 700; font-size: 0.95rem;">
+              「我已經跌倒第 99 次了……第 100 次我該怎麼想呢？」
+            </span>
+          </div>
+          <div class="choice-grid">
+            <div class="choice-btn" id="opt-a" onclick="chooseOption('A')">
+              <div class="emoji-md">😭❌</div>
+              <div style="font-weight: 800; margin: 6px 0;">我永遠都學不會</div>
+              <div style="font-size: 0.85rem; color: #666;">把溜冰鞋丟掉回家睡覺</div>
+            </div>
+            <div class="choice-btn" id="opt-b" onclick="chooseOption('B')">
+              <div class="emoji-md">🌟🔥</div>
+              <div style="font-weight: 800; margin: 6px 0;">我只是「還沒學會」</div>
+              <div style="font-size: 0.85rem; color: #666;">記住祕訣，再試第 100 次！</div>
+            </div>
+            <div class="choice-btn" id="opt-c" onclick="chooseOption('C')">
+              <div class="emoji-md">😠🧊</div>
+              <div style="font-weight: 800; margin: 6px 0;">都是地板太滑的錯</div>
+              <div style="font-size: 0.85rem; color: #666;">生氣地用力踢冰塊</div>
+            </div>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-4">🤔 動動腦任務：幫波波選出最棒的想法！</div>
+          <div class="narration-text" id="text-4">練習的路上，波波又跌倒了第 99 次！如果你是波波，心裡會對自己說哪一句話呢？</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(3)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-4" disabled onclick="goToPage(5)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 6 頁 -->
+      <div class="page hidden-next" id="page-5">
+        <div class="stage bg-p6" style="flex-direction: column; gap: 10px;">
+          <div style="display: flex; gap: 20px; align-items: center;">
+            <div class="puppet floating">
+              <div class="puppet-card"><div class="emoji-xl">🐧⛸️✨</div></div>
+            </div>
+            <div class="puppet floating" style="animation-delay: 0.4s;">
+              <div class="puppet-card"><div class="emoji-lg">🦭👏🎉</div></div>
+            </div>
+          </div>
+          <div class="badge-award">🏅 恭喜獲得「越挫越勇小企鵝」毅力徽章！</div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-5">🎉 閱讀完成！你學會「我只是還沒學會」的魔法力量了！</div>
+          <div class="narration-text" id="text-5">第 100 次嘗試時，波波膝蓋微彎、張開雙翅，真的在冰面上優雅地滑行起來了！跌倒不可怕，再試一次就會更進步喔！</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(4)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" onclick="restartBook()">🔄 再讀一次故事</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    let currentPage = 0;
+    const totalPages = 6;
+    const pageScripts = [
+      "南極下個月要舉辦冰雪溜冰大賽了！小企鵝波波穿上亮晶晶的新冰刀鞋，好想參加表演！點一點波波吧！",
+      "波波深吸一口氣，右腳剛踏上滑溜溜的冰面，結果……點一點波波，看看發生了什麼事！",
+      "哎呀好痛！波波覺得好丟臉，鼻子酸酸的想放棄。快連續點擊拍拍雪花加油三次，幫波波重新站起來！",
+      "波波擦乾眼淚，決定從每一次跌倒中找出原因！依序點開這三張溜冰小祕訣卡片吧！",
+      "練習的路上，波波又跌倒了第 99 次！如果你是波波，心裡會對自己說哪一句話呢？點選一張卡片試試看！",
+      "第 100 次嘗試時，波波膝蓋微彎、張開雙翅，真的在冰面上優雅地滑行起來了！恭喜獲得越挫越勇小企鵝徽章！"
+    ];
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playTone(freq, type, duration, delay = 0) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+      gain.gain.setValueAtTime(0.18, audioCtx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime + delay);
+      osc.stop(audioCtx.currentTime + delay + duration);
+    }
+
+    function sfxPageFlip() {
+      playTone(220, 'triangle', 0.15, 0);
+      playTone(330, 'triangle', 0.18, 0.08);
+    }
+
+    function sfxSuccess() {
+      playTone(523.25, 'sine', 0.18, 0);
+      playTone(659.25, 'sine', 0.18, 0.12);
+      playTone(783.99, 'sine', 0.35, 0.24);
+    }
+
+    function sfxSlip() {
+      playTone(580, 'sine', 0.12, 0);
+      playTone(320, 'sine', 0.15, 0.08);
+      playTone(130, 'sawtooth', 0.28, 0.18);
+    }
+
+    function speak(text) {
+      document.getElementById(`text-${currentPage}`).innerText = text;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'zh-TW';
+        utter.rate = 0.95;
+        utter.pitch = 1.05;
+        window.speechSynthesis.speak(utter);
+      }
+    }
+
+    function replayVoice() {
+      speak(document.getElementById(`text-${currentPage}`).innerText);
+    }
+
+    function goToPage(targetIndex) {
+      if (targetIndex < 0 || targetIndex >= totalPages) return;
+      sfxPageFlip();
+
+      for (let i = 0; i < totalPages; i++) {
+        const pageEl = document.getElementById(`page-${i}`);
+        pageEl.classList.remove('current', 'flipped', 'hidden-next');
+        if (i < targetIndex) {
+          pageEl.classList.add('flipped');
+        } else if (i === targetIndex) {
+          pageEl.classList.add('current');
+        } else {
+          pageEl.classList.add('hidden-next');
+        }
+      }
+
+      const dots = document.querySelectorAll('.dot');
+      dots.forEach((dot, idx) => {
+        dot.classList.remove('active', 'done');
+        if (idx < targetIndex) dot.classList.add('done');
+        if (idx === targetIndex) dot.classList.add('active');
+      });
+
+      currentPage = targetIndex;
+      if (currentPage === 5) sfxSuccess();
+      speak(pageScripts[currentPage]);
+    }
+
+    function unlockNext(pageIdx) {
+      const btn = document.getElementById(`next-${pageIdx}`);
+      if (btn && btn.disabled) {
+        btn.disabled = false;
+        sfxSuccess();
+      }
+    }
+
+    // 第 1 頁互動
+    function p1TapPenguin() {
+      speak("波波興奮地拍拍翅膀說：「我一定要學會溜冰，在大家面前轉圈圈！」現在可以翻下一頁囉！");
+      unlockNext(0);
+    }
+    function p1TapPoster() {
+      speak("海報上寫著：只要勇敢站上冰面，每個人都是最棒的冰雪小選手！");
+    }
+
+    // 第 2 頁互動
+    let p2Done = false;
+    function p2Slip() {
+      if (!p2Done) {
+        p2Done = true;
+        sfxSlip();
+        const p2 = document.getElementById('p2-penguin');
+        p2.classList.add('slipped');
+        document.getElementById('p2-emoji').innerText = "🐧💥";
+        document.getElementById('p2-label').innerText = "噗通！摔了個四腳朝天";
+        document.getElementById('task-1').innerText = "✅ 任務完成！快翻下一頁去安慰波波吧";
+        speak("咻——噗通！波波腳下一滑，摔了個四腳朝天，這就是他的第一次滑倒！快翻下一頁看看！");
+        unlockNext(1);
+      }
+    }
+
+    // 第 3 頁互動
+    let cheers = 0;
+    function cheerUp() {
+      if (cheers >= 3) return;
+      cheers++;
+      playTone(440 + cheers * 80, 'sine', 0.2);
+      const remain = 3 - cheers;
+      document.getElementById('cheer-count').innerText = remain;
+      const pct = Math.min(100, 10 + cheers * 30);
+      document.getElementById('courage-fill').style.height = pct + "%";
+      document.getElementById('courage-text').innerText = pct + "%";
+
+      if (cheers === 1) {
+        speak("拍拍背上的雪花，波波覺得好多了！再加油兩次！");
+      } else if (cheers === 2) {
+        document.getElementById('p3-emoji').innerText = "🐧🙂";
+        speak("波波撐起身體了！再給他最後一次掌聲鼓勵！");
+      } else if (cheers === 3) {
+        document.getElementById('p3-penguin').classList.remove('slipped');
+        document.getElementById('p3-emoji').innerText = "🐧💪";
+        document.getElementById('task-2').innerText = "✅ 波波重新站起來了！請翻下一頁";
+        speak("太棒了！在你的鼓勵下，波波拍拍屁股重新站起來，決定繼續練習！");
+        unlockNext(2);
+      }
+    }
+
+    // 第 4 頁互動
+    const tipsChecked = new Set();
+    function checkTip(num) {
+      tipsChecked.add(num);
+      document.getElementById(`tip-${num}`).classList.add('checked');
+      playTone(500 + num * 70, 'triangle', 0.18);
+
+      const messages = {
+        1: "第一招：膝蓋微彎！重心降低就不容易往後摔倒囉！",
+        2: "第二招：張開雙翅！就像飛機翅膀一樣幫身體保持平衡！",
+        3: "第三招：眼睛看前方！勇敢看前面，不要一直低頭看腳下！"
+      };
+      speak(messages[num]);
+
+      if (tipsChecked.size === 3) {
+        document.getElementById('task-3').innerText = "✅ 學會全部 3 個溜冰祕訣！請翻下一頁";
+        setTimeout(() => unlockNext(3), 1200);
+      }
+    }
+
+    // 第 5 頁互動
+    function chooseOption(opt) {
+      ['opt-a', 'opt-b', 'opt-c'].forEach(id => {
+        document.getElementById(id).classList.remove('correct', 'wrong');
+      });
+
+      if (opt === 'B') {
+        document.getElementById('opt-b').classList.add('correct');
+        document.getElementById('task-4').innerText = "✅ 答對了！我只是「還沒學會」，再試一次就會成功！";
+        speak("答對了！波波大聲對自己說：「我不是不會，我只是還沒學會！」他深吸一口氣，準備進行第 100 次嘗試！");
+        unlockNext(4);
+      } else if (opt === 'A') {
+        document.getElementById('opt-a').classList.add('wrong');
+        playTone(180, 'triangle', 0.25);
+        speak("如果現在就放棄回家，就永遠體驗不到成功滑行的快樂囉！再選選看別的卡片吧！");
+      } else if (opt === 'C') {
+        document.getElementById('opt-c').classList.add('wrong');
+        playTone(180, 'triangle', 0.25);
+        speak("生氣踢冰塊不但會讓腳痛痛，也沒有辦法學會平衡喔！試著調整方法再試一次吧！");
+      }
+    }
+
+    function restartBook() {
+      p2Done = false;
+      cheers = 0;
+      tipsChecked.clear();
+      document.getElementById('p2-penguin').classList.remove('slipped');
+      document.getElementById('p2-emoji').innerText = "🐧⛸️";
+      document.getElementById('p2-label').innerText = "站在冰面上的波波（點我滑行！）";
+      document.getElementById('cheer-count').innerText = "3";
+      document.getElementById('courage-fill').style.height = "10%";
+      document.getElementById('courage-text').innerText = "10%";
+      document.getElementById('p3-penguin').classList.add('slipped');
+      document.getElementById('p3-emoji').innerText = "🐧💫";
+      [1, 2, 3].forEach(n => document.getElementById(`tip-${n}`).classList.remove('checked'));
+      ['opt-a', 'opt-b', 'opt-c'].forEach(id => document.getElementById(id).classList.remove('correct', 'wrong'));
+      for (let i = 0; i < 5; i++) {
+        document.getElementById(`next-${i}`).disabled = true;
+      }
+      goToPage(0);
+    }
+
+    window.addEventListener('load', () => {
+      document.body.addEventListener('click', function initAudio() {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        document.body.removeEventListener('click', initAudio);
+      }, { once: true });
+    });
+  </script>
+</body>
+</html>

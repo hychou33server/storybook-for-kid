@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>噴火龍阿奇的滅火器 — 互動翻頁繪本</title>
+  <style>
+    :root {
+      --bg-desk: #e3d5ca;
+      --book-cover: #d5bdaf;
+      --page-paper: #fdfbf7;
+      --ink-dark: #2b2d42;
+      --accent-red: #e63946;
+      --accent-blue: #457b9d;
+      --accent-green: #2a9d8f;
+      --accent-orange: #f4a261;
+    }
+
+    * { box-sizing: border-box; user-select: none; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background: radial-gradient(circle at center, #f5ebe0 0%, #d5bdaf 100%);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      color: var(--ink-dark);
+    }
+
+    .timeline-header {
+      width: 92%;
+      max-width: 900px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.85);
+      padding: 10px 20px;
+      border-radius: 30px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+
+    .book-title {
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: var(--accent-red);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .timeline-dots {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #e0e0e0;
+      color: #666;
+      font-size: 0.85rem;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+    }
+
+    .dot.active {
+      background: var(--accent-orange);
+      color: white;
+      transform: scale(1.15);
+      box-shadow: 0 2px 8px rgba(244, 162, 97, 0.5);
+    }
+
+    .dot.done {
+      background: var(--accent-green);
+      color: white;
+    }
+
+    .book-viewport {
+      width: 92%;
+      max-width: 900px;
+      height: 76vh;
+      max-height: 580px;
+      perspective: 2000px;
+      position: relative;
+    }
+
+    .book-frame {
+      width: 100%;
+      height: 100%;
+      background: var(--book-cover);
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.2), inset 0 0 10px rgba(0,0,0,0.1);
+      position: relative;
+    }
+
+    .page {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      background: var(--page-paper);
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      display: flex;
+      flex-direction: column;
+      transform-origin: left center;
+      transition: transform 0.85s cubic-bezier(0.645, 0.045, 0.355, 1), opacity 0.4s ease;
+      backface-visibility: hidden;
+      overflow: hidden;
+      border-left: 8px solid #e6dfd5;
+    }
+
+    .page.flipped {
+      transform: rotateY(-175deg);
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .page.hidden-next {
+      transform: rotateY(0deg);
+      z-index: 1;
+    }
+
+    .page.current {
+      transform: rotateY(0deg);
+      z-index: 10;
+    }
+
+    .stage {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.6s ease;
+      gap: 28px;
+      padding: 16px;
+    }
+
+    .bg-p1 { background: linear-gradient(180deg, #bde0fe 0%, #eaf4f4 65%, #a7c957 65%, #6a994e 100%); }
+    .bg-p2 { background: linear-gradient(180deg, #ffccd5 0%, #fff0f3 65%, #d4a373 65%, #bc6c25 100%); }
+    .bg-p3 { background: linear-gradient(180deg, #ff758f 0%, #ffccd5 65%, #e07a5f 65%, #9e2a2b 100%); }
+    .bg-p4 { background: linear-gradient(180deg, #a2d2ff 0%, #cdb4db 65%, #8ecae6 65%, #219ebc 100%); }
+    .bg-p5 { background: linear-gradient(180deg, #fefae0 0%, #faedcd 65%, #ccd5ae 65%, #a3b18a 100%); }
+    .bg-p6 { background: linear-gradient(180deg, #d8f3dc 0%, #b7e4c7 65%, #74c69d 65%, #40916c 100%); }
+
+    .puppet {
+      position: relative;
+      filter: drop-shadow(4px 6px 5px rgba(0,0,0,0.22));
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      text-align: center;
+    }
+
+    .puppet-card {
+      background: white;
+      border: 3px dashed #d6ccc2;
+      border-radius: 24px;
+      padding: 14px 22px;
+      display: inline-block;
+    }
+
+    .emoji-xl { font-size: 92px; line-height: 1.1; }
+    .emoji-lg { font-size: 62px; line-height: 1.1; }
+    .emoji-md { font-size: 44px; line-height: 1.1; }
+
+    .puppet-name {
+      display: block;
+      margin-top: 6px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #555;
+      background: rgba(255,255,255,0.92);
+      padding: 4px 12px;
+      border-radius: 12px;
+    }
+
+    .clickable { cursor: pointer; }
+    .clickable:hover { transform: scale(1.08) rotate(-2deg); }
+    .clickable:active { transform: scale(0.95); }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px) rotate(-3deg); }
+      75% { transform: translateX(8px) rotate(3deg); }
+    }
+    .shaking { animation: shake 0.4s infinite; }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-12px); }
+    }
+    .floating { animation: float 2.5s ease-in-out infinite; }
+
+    .anger-meter-box {
+      position: absolute;
+      top: 16px;
+      right: 18px;
+      background: white;
+      padding: 10px 14px;
+      border-radius: 14px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .meter-bar {
+      width: 24px;
+      height: 105px;
+      background: #eee;
+      border-radius: 12px;
+      margin: 6px auto;
+      position: relative;
+      overflow: hidden;
+      border: 2px solid #ccc;
+    }
+    .meter-fill {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(0deg, #f4a261, #e63946);
+      transition: height 0.4s ease, background 0.4s ease;
+    }
+
+    .breath-circle {
+      width: 155px;
+      height: 155px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #90e0ef, #00b4d8);
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.1rem;
+      box-shadow: 0 0 25px rgba(0, 180, 216, 0.5);
+      cursor: pointer;
+      transition: transform 2.2s ease-in-out;
+      border: 4px solid white;
+      text-align: center;
+      padding: 10px;
+    }
+    .breath-circle.inhale {
+      transform: scale(1.42);
+      background: radial-gradient(circle, #ade8f4, #0077b6);
+    }
+
+    .choice-grid {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 0 16px;
+    }
+    .choice-btn {
+      background: white;
+      border: 3px solid #d6ccc2;
+      border-radius: 18px;
+      padding: 12px 16px;
+      width: 220px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.08);
+      text-align: center;
+    }
+    .choice-btn:hover {
+      transform: translateY(-5px);
+      border-color: var(--accent-blue);
+    }
+    .choice-btn.correct {
+      border-color: var(--accent-green);
+      background: #e6f6f4;
+    }
+    .choice-btn.wrong {
+      border-color: var(--accent-orange);
+      background: #fff3e6;
+    }
+
+    .story-footer {
+      background: white;
+      padding: 14px 22px;
+      border-top: 2px solid #f0ebe1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .narration-text {
+      font-size: 1.12rem;
+      line-height: 1.55;
+      font-weight: 600;
+      color: var(--ink-dark);
+      min-height: 3.4rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .task-badge {
+      display: inline-block;
+      background: #fff3cd;
+      color: #856404;
+      border: 1px solid #ffeeba;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin: 0 auto;
+    }
+
+    .nav-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    .btn {
+      padding: 9px 20px;
+      border-radius: 25px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-prev { background: #e9ecef; color: #495057; }
+    .btn-prev:hover:not(:disabled) { background: #dee2e6; }
+    .btn-prev:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-audio { background: #edf2f4; color: var(--accent-blue); border: 2px solid var(--accent-blue); }
+    .btn-audio:hover { background: var(--accent-blue); color: white; }
+
+    .btn-next {
+      background: var(--accent-green);
+      color: white;
+      box-shadow: 0 4px 12px rgba(42, 157, 143, 0.35);
+    }
+    .btn-next:hover:not(:disabled) { background: #21867a; transform: translateY(-2px); }
+    .btn-next:disabled {
+      background: #adb5bd;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .badge-award {
+      background: linear-gradient(135deg, #ffd166, #f4a261);
+      color: #5c3a00;
+      padding: 14px 24px;
+      border-radius: 20px;
+      border: 4px solid white;
+      box-shadow: 0 10px 25px rgba(244, 162, 97, 0.4);
+      font-weight: 900;
+      font-size: 1.15rem;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="timeline-header">
+    <div class="book-title">🐉 《噴火龍阿奇的滅火器》</div>
+    <div class="timeline-dots" id="timelineDots">
+      <div class="dot active" data-step="0">1</div>
+      <div class="dot" data-step="1">2</div>
+      <div class="dot" data-step="2">3</div>
+      <div class="dot" data-step="3">4</div>
+      <div class="dot" data-step="4">5</div>
+      <div class="dot" data-step="5">6</div>
+    </div>
+  </div>
+
+  <div class="book-viewport">
+    <div class="book-frame">
+
+      <!-- 第 1 頁 -->
+      <div class="page current" id="page-0">
+        <div class="stage bg-p1">
+          <div class="puppet clickable floating" onclick="p1TapDragon()">
+            <div class="puppet-card">
+              <div class="emoji-xl">🐲</div>
+            </div>
+            <span class="puppet-name">噴火龍阿奇（點我打招呼！）</span>
+          </div>
+          <div class="puppet clickable" onclick="p1TapBlocks()">
+            <div class="puppet-card">
+              <div class="emoji-xl">🏰</div>
+            </div>
+            <span class="puppet-name">高高的積木城堡</span>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-0">✨ 互動任務：點一點噴火龍阿奇，和他打聲招呼吧！</div>
+          <div class="narration-text" id="text-0">森林小學裡住著一隻小噴火龍阿奇。今天下課時，他好不容易用積木蓋了一座超級高的大城堡！</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" disabled>⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-0" disabled onclick="goToPage(1)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 2 頁 -->
+      <div class="page hidden-next" id="page-1">
+        <div class="stage bg-p2">
+          <div class="puppet clickable floating" onclick="p2TapRabbit()">
+            <div class="puppet-card">
+              <div class="emoji-lg">🐰💨</div>
+            </div>
+            <span class="puppet-name">跑得飛快的小白兔（點我！）</span>
+          </div>
+          <div class="puppet">
+            <div class="puppet-card">
+              <div class="emoji-xl" id="castle-icon">🏰</div>
+            </div>
+            <span class="puppet-name" id="castle-label">阿奇的積木城堡</span>
+          </div>
+          <div class="puppet" id="p2-dragon">
+            <div class="puppet-card">
+              <div class="emoji-lg" id="p2-dragon-icon">🐲</div>
+            </div>
+            <span class="puppet-name">噴火龍阿奇</span>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-1">⚡ 互動任務：點一點跑過來的小白兔，看看發生了什麼事！</div>
+          <div class="narration-text" id="text-1">就在這時候，小白兔在教室裡玩追逐遊戲，一不小心「碰！」的一聲撞了過來……</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(0)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-1" disabled onclick="goToPage(2)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 3 頁 -->
+      <div class="page hidden-next" id="page-2">
+        <div class="stage bg-p3">
+          <div class="anger-meter-box">
+            <div>生氣溫度計</div>
+            <div class="meter-bar">
+              <div class="meter-fill" id="anger-fill"></div>
+            </div>
+            <div id="anger-percent">100°C</div>
+          </div>
+          <div class="puppet shaking" id="p3-dragon">
+            <div class="puppet-card">
+              <div class="emoji-xl" id="p3-dragon-icon">😡🔥</div>
+            </div>
+            <span class="puppet-name">快噴火的阿奇</span>
+          </div>
+          <div class="puppet clickable floating" onclick="coolDown()">
+            <div class="puppet-card">
+              <div class="emoji-xl">☁️💧</div>
+            </div>
+            <span class="puppet-name">點我吹涼風降溫（還需 <span id="cool-count">3</span> 次）</span>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-2">🔥 互動任務：連續點擊「涼風雲朵」3 次，幫阿奇把生氣的火苗吹熄！</div>
+          <div class="narration-text" id="text-2">積木全都倒光了！阿奇的臉變得紅通通，肚子裡像有一座火山要爆發，嘴巴冒出大大的火花！</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(1)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-2" disabled onclick="goToPage(3)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 4 頁 -->
+      <div class="page hidden-next" id="page-3">
+        <div class="stage bg-p4">
+          <div class="puppet">
+            <div class="puppet-card">
+              <div class="emoji-xl">🐲🌬️</div>
+            </div>
+            <span class="puppet-name">正在深呼吸的阿奇</span>
+          </div>
+          <div class="breath-circle" id="breath-btn" onclick="tapBreathFallback()">
+            <div style="font-size: 2rem;">🫧</div>
+            <div id="breath-label">點我深呼吸</div>
+            <div style="font-size: 0.85rem; margin-top: 4px;">完成：<span id="breath-done">0</span> / 2 次</div>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-3">🌬️ 互動任務：點擊藍色泡泡，跟著阿奇一起「慢慢吸氣、慢慢吐氣」2 次！</div>
+          <div class="narration-text" id="text-3">老師告訴阿奇：「每個人心裡都有一座『魔法滅火器』，只要用鼻子慢慢吸氣，再用嘴巴慢慢吐氣，火就會熄滅喔！」</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(2)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-3" disabled onclick="goToPage(4)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 5 頁 -->
+      <div class="page hidden-next" id="page-4">
+        <div class="stage bg-p5" style="flex-direction: column; gap: 12px;">
+          <div style="display: flex; align-items: center; gap: 14px;">
+            <span class="emoji-md">🐲</span>
+            <span style="background: white; padding: 8px 14px; border-radius: 14px; font-weight: 700; font-size: 0.95rem;">
+              「我冷靜下來了！現在我該怎麼對小白兔說呢？」
+            </span>
+            <span class="emoji-md">🐰</span>
+          </div>
+          <div class="choice-grid">
+            <div class="choice-btn" id="opt-a" onclick="chooseOption('A')">
+              <div class="emoji-md">😤👊</div>
+              <div style="font-weight: 800; margin: 6px 0;">大吼大叫推他一把</div>
+              <div style="font-size: 0.85rem; color: #666;">把他的玩具也弄壞</div>
+            </div>
+            <div class="choice-btn" id="opt-b" onclick="chooseOption('B')">
+              <div class="emoji-md">🗣️💬</div>
+              <div style="font-weight: 800; margin: 6px 0;">好好說出心裡的感受</div>
+              <div style="font-size: 0.85rem; color: #666;">「我蓋很久被撞倒，我很難過」</div>
+            </div>
+            <div class="choice-btn" id="opt-c" onclick="chooseOption('C')">
+              <div class="emoji-md">😶💧</div>
+              <div style="font-weight: 800; margin: 6px 0;">躲在角落一直哭</div>
+              <div style="font-size: 0.85rem; color: #666;">什麼話都不說</div>
+            </div>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-4">🤔 動動腦任務：幫阿奇選出最棒的解決方法！</div>
+          <div class="narration-text" id="text-4">心裡的火苗熄滅後，阿奇走到了小白兔面前。如果你是阿奇，你會選擇怎麼做呢？</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(3)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-4" disabled onclick="goToPage(5)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 6 頁 -->
+      <div class="page hidden-next" id="page-5">
+        <div class="stage bg-p6" style="flex-direction: column; gap: 10px;">
+          <div style="display: flex; gap: 20px; align-items: center;">
+            <div class="puppet floating">
+              <div class="puppet-card"><div class="emoji-lg">🐲❤️</div></div>
+            </div>
+            <div class="puppet">
+              <div class="puppet-card"><div class="emoji-xl">🏰✨</div></div>
+            </div>
+            <div class="puppet floating">
+              <div class="puppet-card"><div class="emoji-lg">🐰🤝</div></div>
+            </div>
+          </div>
+          <div class="badge-award">🏅 恭喜獲得「情緒小主人」魔法徽章！</div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-5">🎉 閱讀完成！你學會使用心裡的魔法滅火器了！</div>
+          <div class="narration-text" id="text-5">小白兔聽完後真誠地說了「對不起」，還主動幫阿奇一起重新蓋了一座更堅固的雙人城堡！生氣時先深呼吸，再用嘴巴好好說，問題就能解決囉！</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(4)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" onclick="restartBook()">🔄 再讀一次故事</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    let currentPage = 0;
+    const totalPages = 6;
+    const pageScripts = [
+      "森林小學裡住著一隻小噴火龍阿奇。今天下課時，他好不容易用積木蓋了一座超級高的大城堡！點一點阿奇，和他打聲招呼吧！",
+      "就在這時候，小白兔在教室裡玩追逐遊戲，一不小心「碰！」的一聲撞了過來……點一點小白兔，看看發生了什麼事！",
+      "積木全都倒光了！阿奇的臉變得紅通通，肚子裡像有一座火山要爆發！快點擊涼風雲朵三次，幫阿奇把生氣的火苗吹熄！",
+      "老師告訴阿奇：每個人心裡都有一座魔法滅火器，只要慢慢吸氣、再慢慢吐氣，火就會熄滅喔！點擊藍色泡泡，跟著練習兩次吧！",
+      "心裡的火苗熄滅後，阿奇走到了小白兔面前。如果你是阿奇，你會選擇怎麼做呢？點選一張卡片試試看！",
+      "小白兔聽完後真誠地說了對不起，還幫阿奇一起蓋了一座更堅固的雙人城堡！恭喜你成為最棒的情緒小主人！"
+    ];
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playTone(freq, type, duration, delay = 0) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+      gain.gain.setValueAtTime(0.18, audioCtx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime + delay);
+      osc.stop(audioCtx.currentTime + delay + duration);
+    }
+
+    function sfxPageFlip() {
+      playTone(220, 'triangle', 0.15, 0);
+      playTone(330, 'triangle', 0.18, 0.08);
+    }
+
+    function sfxSuccess() {
+      playTone(523.25, 'sine', 0.18, 0);
+      playTone(659.25, 'sine', 0.18, 0.12);
+      playTone(783.99, 'sine', 0.35, 0.24);
+    }
+
+    function sfxCrash() {
+      playTone(140, 'sawtooth', 0.3, 0);
+      playTone(95, 'square', 0.35, 0.1);
+    }
+
+    function sfxWind() {
+      playTone(440, 'sine', 0.3, 0);
+      playTone(380, 'sine', 0.3, 0.15);
+    }
+
+    function speak(text) {
+      document.getElementById(`text-${currentPage}`).innerText = text;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'zh-TW';
+        utter.rate = 0.95;
+        utter.pitch = 1.05;
+        window.speechSynthesis.speak(utter);
+      }
+    }
+
+    function replayVoice() {
+      speak(document.getElementById(`text-${currentPage}`).innerText);
+    }
+
+    function goToPage(targetIndex) {
+      if (targetIndex < 0 || targetIndex >= totalPages) return;
+      sfxPageFlip();
+
+      for (let i = 0; i < totalPages; i++) {
+        const pageEl = document.getElementById(`page-${i}`);
+        pageEl.classList.remove('current', 'flipped', 'hidden-next');
+        if (i < targetIndex) {
+          pageEl.classList.add('flipped');
+        } else if (i === targetIndex) {
+          pageEl.classList.add('current');
+        } else {
+          pageEl.classList.add('hidden-next');
+        }
+      }
+
+      const dots = document.querySelectorAll('.dot');
+      dots.forEach((dot, idx) => {
+        dot.classList.remove('active', 'done');
+        if (idx < targetIndex) dot.classList.add('done');
+        if (idx === targetIndex) dot.classList.add('active');
+      });
+
+      currentPage = targetIndex;
+      if (currentPage === 5) sfxSuccess();
+      speak(pageScripts[currentPage]);
+    }
+
+    function unlockNext(pageIdx) {
+      const btn = document.getElementById(`next-${pageIdx}`);
+      if (btn && btn.disabled) {
+        btn.disabled = false;
+        sfxSuccess();
+      }
+    }
+
+    function p1TapDragon() {
+      speak("阿奇開心地說：「嗨！你看我蓋的積木城堡，是不是很高很漂亮呢？」現在可以翻下一頁囉！");
+      unlockNext(0);
+    }
+
+    function p1TapBlocks() {
+      speak("這座城堡用了整整五十塊積木才疊起來，阿奇花了好久的時間呢！");
+    }
+
+    let p2Triggered = false;
+    function p2TapRabbit() {
+      if (!p2Triggered) {
+        p2Triggered = true;
+        sfxCrash();
+        document.getElementById('castle-icon').innerText = "🧱💥🧱";
+        document.getElementById('castle-label').innerText = "倒塌的積木堆";
+        document.getElementById('p2-dragon-icon').innerText = "😠";
+        document.getElementById('p2-dragon').classList.add('shaking');
+        document.getElementById('task-1').innerText = "✅ 任務完成！點擊「翻下一頁」看看阿奇怎麼了";
+        speak("嘩啦啦！積木城堡全部倒塌了！阿奇覺得又驚訝又生氣，快翻下一頁看看發生什麼事！");
+        unlockNext(1);
+      }
+    }
+
+    let coolClicks = 0;
+    function coolDown() {
+      if (coolClicks >= 3) return;
+      coolClicks++;
+      sfxWind();
+      const remain = 3 - coolClicks;
+      document.getElementById('cool-count').innerText = remain;
+      const pct = Math.max(20, 100 - coolClicks * 28);
+      document.getElementById('anger-fill').style.height = pct + "%";
+      document.getElementById('anger-percent').innerText = pct + "°C";
+
+      if (coolClicks === 1) {
+        document.getElementById('p3-dragon-icon').innerText = "😠💨";
+        speak("呼——吹了一口涼風，火苗變小一點點了，再吹兩次！");
+      } else if (coolClicks === 2) {
+        document.getElementById('p3-dragon-icon').innerText = "😟";
+        document.getElementById('anger-fill').style.background = "#f4a261";
+        speak("呼——溫度下降好多，再吹最後一次就能冷靜下來囉！");
+      } else if (coolClicks === 3) {
+        document.getElementById('p3-dragon').classList.remove('shaking');
+        document.getElementById('p3-dragon-icon').innerText = "🐲😌";
+        document.getElementById('anger-fill').style.background = "#2a9d8f";
+        document.getElementById('task-2').innerText = "✅ 太棒了！阿奇已經冷靜下來，請翻下一頁";
+        speak("太棒了！火苗完全熄滅，阿奇沒有亂噴火，成功冷靜下來了！");
+        unlockNext(2);
+      }
+    }
+
+    let breathCount = 0;
+    let isBreathing = false;
+
+    function tapBreathFallback() {
+      if (isBreathing || breathCount >= 2) return;
+      isBreathing = true;
+      const circle = document.getElementById('breath-btn');
+      const label = document.getElementById('breath-label');
+
+      sfxWind();
+      circle.classList.add('inhale');
+      label.innerText = "鼻子慢慢吸氣…";
+      speak("用鼻子慢慢吸氣……一、二、三……");
+
+      setTimeout(() => {
+        circle.classList.remove('inhale');
+        label.innerText = "嘴巴慢慢吐氣…";
+        speak("再用嘴巴慢慢吐氣……呼——");
+      }, 2300);
+
+      setTimeout(() => {
+        breathCount++;
+        document.getElementById('breath-done').innerText = breathCount;
+        isBreathing = false;
+        if (breathCount < 2) {
+          label.innerText = "再點我一次";
+          speak("做得很好！我們再練習深呼吸一次吧！");
+        } else {
+          label.innerText = "完成深呼吸！";
+          document.getElementById('task-3').innerText = "✅ 魔法滅火器啟動成功！請翻下一頁";
+          speak("你學會使用心裡的魔法滅火器了！現在心情變得好平靜，請翻下一頁！");
+          unlockNext(3);
+        }
+      }, 4600);
+    }
+
+    function chooseOption(opt) {
+      ['opt-a', 'opt-b', 'opt-c'].forEach(id => {
+        document.getElementById(id).classList.remove('correct', 'wrong');
+      });
+
+      if (opt === 'B') {
+        document.getElementById('opt-b').classList.add('correct');
+        document.getElementById('task-4').innerText = "✅ 答對了！用嘴巴好好說出感受最有效！";
+        speak("答對了！阿奇看著小白兔說：「這座城堡我蓋了好久，被撞倒我覺得很難過。」好好說出感受，別人才能聽懂喔！");
+        unlockNext(4);
+      } else if (opt === 'A') {
+        document.getElementById('opt-a').classList.add('wrong');
+        playTone(180, 'triangle', 0.25);
+        speak("哎呀，如果大吼大叫或推人，可能會讓別人受傷，也會變成吵架喔！再選選看別的方法吧！");
+      } else if (opt === 'C') {
+        document.getElementById('opt-c').classList.add('wrong');
+        playTone(180, 'triangle', 0.25);
+        speak("一直哭卻不說話，小白兔可能不知道你為什麼難過喔！試著勇敢用嘴巴說出來吧！");
+      }
+    }
+
+    function restartBook() {
+      p2Triggered = false;
+      coolClicks = 0;
+      breathCount = 0;
+      document.getElementById('castle-icon').innerText = "🏰";
+      document.getElementById('castle-label').innerText = "阿奇的積木城堡";
+      document.getElementById('p2-dragon-icon').innerText = "🐲";
+      document.getElementById('p2-dragon').classList.remove('shaking');
+      document.getElementById('cool-count').innerText = "3";
+      document.getElementById('anger-fill').style.height = "100%";
+      document.getElementById('anger-fill').style.background = "linear-gradient(0deg, #f4a261, #e63946)";
+      document.getElementById('anger-percent').innerText = "100°C";
+      document.getElementById('p3-dragon').classList.add('shaking');
+      document.getElementById('p3-dragon-icon').innerText = "😡🔥";
+      document.getElementById('breath-done').innerText = "0";
+      document.getElementById('breath-label').innerText = "點我深呼吸";
+      ['opt-a', 'opt-b', 'opt-c'].forEach(id => document.getElementById(id).classList.remove('correct', 'wrong'));
+      for (let i = 0; i < 5; i++) {
+        document.getElementById(`next-${i}`).disabled = true;
+      }
+      goToPage(0);
+    }
+
+    window.addEventListener('load', () => {
+      document.body.addEventListener('click', function initAudio() {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        document.body.removeEventListener('click', initAudio);
+      }, { once: true });
+    });
+  </script>
+</body>
+</html>

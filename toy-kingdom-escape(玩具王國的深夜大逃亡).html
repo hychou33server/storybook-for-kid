@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>玩具王國的深夜大逃亡 — 互動翻頁繪本</title>
+  <style>
+    :root {
+      --book-cover: #3d405b;
+      --page-paper: #fdfbf7;
+      --ink-dark: #2b2d42;
+      --accent-purple: #7209b7;
+      --accent-blue: #3a86ff;
+      --accent-green: #2a9d8f;
+      --accent-orange: #f77f00;
+      --accent-gold: #fcbf49;
+    }
+
+    * { box-sizing: border-box; user-select: none; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background: radial-gradient(circle at center, #2b2d42 0%, #1a1b26 100%);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      color: var(--ink-dark);
+    }
+
+    .timeline-header {
+      width: 92%;
+      max-width: 900px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.92);
+      padding: 10px 20px;
+      border-radius: 30px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+
+    .book-title {
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: var(--accent-purple);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .timeline-dots {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #e0e0e0;
+      color: #666;
+      font-size: 0.85rem;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+    }
+
+    .dot.active {
+      background: var(--accent-orange);
+      color: white;
+      transform: scale(1.15);
+      box-shadow: 0 2px 8px rgba(247, 127, 0, 0.5);
+    }
+
+    .dot.done {
+      background: var(--accent-green);
+      color: white;
+    }
+
+    .book-viewport {
+      width: 92%;
+      max-width: 900px;
+      height: 76vh;
+      max-height: 580px;
+      perspective: 2000px;
+      position: relative;
+    }
+
+    .book-frame {
+      width: 100%;
+      height: 100%;
+      background: var(--book-cover);
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: 0 20px 45px rgba(0,0,0,0.45), inset 0 0 10px rgba(0,0,0,0.2);
+      position: relative;
+    }
+
+    .page {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      background: var(--page-paper);
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+      display: flex;
+      flex-direction: column;
+      transform-origin: left center;
+      transition: transform 0.85s cubic-bezier(0.645, 0.045, 0.355, 1), opacity 0.4s ease;
+      backface-visibility: hidden;
+      overflow: hidden;
+      border-left: 8px solid #d8d0c5;
+    }
+
+    .page.flipped {
+      transform: rotateY(-175deg);
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .page.hidden-next {
+      transform: rotateY(0deg);
+      z-index: 1;
+    }
+
+    .page.current {
+      transform: rotateY(0deg);
+      z-index: 10;
+    }
+
+    .stage {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.6s ease;
+    }
+
+    .bg-p1 { background: linear-gradient(180deg, #ffddd2 0%, #fff1e6 65%, #e29578 65%, #cb997e 100%); }
+    .bg-p2 { background: linear-gradient(180deg, #1d3557 0%, #457b9d 65%, #2b2d42 65%, #1a1b26 100%); }
+    .bg-p3 { background: linear-gradient(180deg, #2b2d42 0%, #3d405b 65%, #4a4e69 65%, #22223b 100%); }
+    .bg-p4 { background: linear-gradient(180deg, #caf0f8 0%, #edf6f9 65%, #d4a373 65%, #bc6c25 100%); }
+    .bg-p5 { background: linear-gradient(180deg, #fefae0 0%, #faedcd 65%, #ccd5ae 65%, #a3b18a 100%); }
+    .bg-p6 { background: linear-gradient(180deg, #d8f3dc 0%, #b7e4c7 65%, #74c69d 65%, #40916c 100%); }
+
+    .puppet {
+      position: relative;
+      filter: drop-shadow(4px 6px 5px rgba(0,0,0,0.22));
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      text-align: center;
+    }
+
+    .puppet-card {
+      background: white;
+      border: 3px dashed #d6ccc2;
+      border-radius: 24px;
+      padding: 14px 22px;
+      display: inline-block;
+    }
+
+    .emoji-xl { font-size: 90px; line-height: 1.1; }
+    .emoji-lg { font-size: 62px; line-height: 1.1; }
+    .emoji-md { font-size: 44px; line-height: 1.1; }
+
+    .puppet-name {
+      display: block;
+      margin-top: 6px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #444;
+      background: rgba(255,255,255,0.94);
+      padding: 3px 12px;
+      border-radius: 10px;
+    }
+
+    .clickable { cursor: pointer; }
+    .clickable:hover { transform: scale(1.08) rotate(-2deg); }
+    .clickable:active { transform: scale(0.95); }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    .floating { animation: float 2.4s ease-in-out infinite; }
+
+    @keyframes march {
+      0%, 100% { transform: translateX(0) rotate(-3deg); }
+      50% { transform: translateX(18px) rotate(3deg); }
+    }
+    .marching { animation: march 1.1s ease-in-out infinite; }
+
+    .sort-arena {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      width: 100%;
+      padding: 0 20px;
+    }
+    .sort-row {
+      display: flex;
+      gap: 22px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .toy-token {
+      background: white;
+      border: 3px solid #adb5bd;
+      border-radius: 18px;
+      padding: 10px 18px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.25s;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    .toy-token.selected {
+      border-color: var(--accent-orange);
+      background: #fff3e6;
+      transform: scale(1.1);
+      box-shadow: 0 0 15px rgba(247, 127, 0, 0.45);
+    }
+    .toy-token.sorted {
+      opacity: 0.35;
+      pointer-events: none;
+      transform: scale(0.9);
+    }
+    .bin-box {
+      background: #f8f9fa;
+      border: 3px dashed var(--accent-blue);
+      border-radius: 18px;
+      padding: 12px 20px;
+      width: 170px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.25s;
+    }
+    .bin-box:hover {
+      background: #e7f1ff;
+      transform: translateY(-3px);
+    }
+    .bin-box.filled {
+      border-style: solid;
+      border-color: var(--accent-green);
+      background: #e6f6f4;
+    }
+
+    .choice-grid {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 0 20px;
+    }
+    .choice-btn {
+      background: white;
+      border: 3px solid #d6ccc2;
+      border-radius: 18px;
+      padding: 16px 20px;
+      width: 215px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.08);
+      text-align: center;
+    }
+    .choice-btn:hover {
+      transform: translateY(-5px);
+      border-color: var(--accent-blue);
+    }
+    .choice-btn.correct {
+      border-color: var(--accent-green);
+      background: #e6f6f4;
+    }
+    .choice-btn.wrong {
+      border-color: var(--accent-orange);
+      background: #fff3e6;
+    }
+
+    .story-footer {
+      background: white;
+      padding: 18px 24px;
+      border-top: 2px solid #f0ebe1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .narration-text {
+      font-size: 1.15rem;
+      line-height: 1.6;
+      font-weight: 600;
+      color: var(--ink-dark);
+      min-height: 3.6rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .task-badge {
+      display: inline-block;
+      background: #fff3cd;
+      color: #856404;
+      border: 1px solid #ffeeba;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin: 0 auto;
+    }
+
+    .nav-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    .btn {
+      padding: 10px 22px;
+      border-radius: 25px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-prev { background: #e9ecef; color: #495057; }
+    .btn-prev:hover:not(:disabled) { background: #dee2e6; }
+    .btn-prev:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-audio { background: #edf2f4; color: var(--accent-blue); border: 2px solid var(--accent-blue); }
+    .btn-audio:hover { background: var(--accent-blue); color: white; }
+
+    .btn-next {
+      background: var(--accent-green);
+      color: white;
+      box-shadow: 0 4px 12px rgba(42, 157, 143, 0.35);
+    }
+    .btn-next:hover:not(:disabled) { background: #21867a; transform: translateY(-2px); }
+    .btn-next:disabled {
+      background: #adb5bd;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .badge-award {
+      background: linear-gradient(135deg, #ffd166, #f4a261);
+      color: #5c3a00;
+      padding: 14px 28px;
+      border-radius: 20px;
+      border: 4px solid white;
+      box-shadow: 0 10px 25px rgba(244, 162, 97, 0.4);
+      font-weight: 900;
+      font-size: 1.18rem;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="timeline-header">
+    <div class="book-title">🧸 《玩具王國的深夜大逃亡》</div>
+    <div class="timeline-dots" id="timelineDots">
+      <div class="dot active" data-step="0">1</div>
+      <div class="dot" data-step="1">2</div>
+      <div class="dot" data-step="2">3</div>
+      <div class="dot" data-step="3">4</div>
+      <div class="dot" data-step="4">5</div>
+      <div class="dot" data-step="5">6</div>
+    </div>
+  </div>
+
+  <div class="book-viewport">
+    <div class="book-frame">
+
+      <div class="page current" id="page-0">
+        <div class="stage bg-p1">
+          <div class="puppet clickable floating" onclick="p1TapBoy()">
+            <div class="puppet-card"><div class="emoji-xl">🥱🛌</div></div>
+            <span class="puppet-name">打哈欠的小宇（點我）</span>
+          </div>
+          <div class="puppet" style="margin-left: 35px;">
+            <div class="puppet-card"><div class="emoji-lg">🚗🧱🧸</div></div>
+            <span class="puppet-name">散落滿地的玩具們</span>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-0">✨ 互動任務：點一點想睡覺的小宇，看看他睡前忘記做什麼事！</div>
+          <div class="narration-text" id="text-0">
+            晚上九點到了，小宇玩了一整天好累，把積木、小汽車和泰迪熊丟得滿地都是，直接跳上床呼呼大睡。
+          </div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" disabled>⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-0" disabled onclick="goToPage(1)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="page hidden-next" id="page-1">
+        <div class="stage bg-p2">
+          <div class="puppet clickable floating" onclick="p2TapClock()">
+            <div class="puppet-card"><div class="emoji-xl">🕛✨</div></div>
+            <span class="puppet-name">午夜十二點的時鐘（點我敲鐘）</span>
+          </div>
+          <div class="puppet" style="margin-left: 35px;">
+            <div class="puppet-card"><div class="emoji-lg" id="p2-toys">🧸😢🚗</div></div>
+            <span class="puppet-name" id="p2-toy-label">睡在冰冷地板上的玩具</span>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-1">🕛 互動任務：點擊「午夜十二點的時鐘」，聽聽深夜裡發生了什麼秘密！</div>
+          <div class="narration-text" id="text-1">
+            當房間的燈全部關掉，掛在牆上的時鐘指針慢慢走到十二點……
+          </div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(0)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-1" disabled onclick="goToPage(2)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="page hidden-next" id="page-2">
+        <div class="stage bg-p3">
+          <div class="puppet marching" id="p3-marching-toys">
+            <div class="puppet-card"><div class="emoji-lg">🧸🎒🚗🧱</div></div>
+            <span class="puppet-name">背著小包包準備逃走的玩具隊伍</span>
+          </div>
+          <div class="puppet clickable" style="margin-left: 35px;" onclick="p3StopEscape()">
+            <div class="puppet-card" style="border-color: #fcbf49; background: #fffbe6;">
+              <div class="emoji-lg">✋❤️</div>
+            </div>
+            <span class="puppet-name">點我大聲挽留玩具們！</span>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-2">🚨 互動任務：玩具們正要排隊溜出門！快點擊「愛心小手」留住它們！</div>
+          <div class="narration-text" id="text-2">
+            泰迪熊隊長難過地說：「小宇每次玩完都不送我們回家，我們躺在地板上好冷又容易被踩壞，大家打包行李出發吧！」
+          </div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(1)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-2" disabled onclick="goToPage(3)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="page hidden-next" id="page-3">
+        <div class="stage bg-p4">
+          <div class="sort-arena">
+            <div class="sort-row">
+              <div class="toy-token" id="toy-car" onclick="selectToy('car')">
+                <div class="emoji-md">🚗</div>
+                <div style="font-weight:800; font-size:0.9rem;">紅色小汽車</div>
+              </div>
+              <div class="toy-token" id="toy-bear" onclick="selectToy('bear')">
+                <div class="emoji-md">🧸</div>
+                <div style="font-weight:800; font-size:0.9rem;">絨毛泰迪熊</div>
+              </div>
+              <div class="toy-token" id="toy-block" onclick="selectToy('block')">
+                <div class="emoji-md">🧱</div>
+                <div style="font-weight:800; font-size:0.9rem;">彩色大積木</div>
+              </div>
+            </div>
+
+            <div class="sort-row">
+              <div class="bin-box" id="bin-block" onclick="placeInBin('block')">
+                <div class="emoji-md">📦</div>
+                <div style="font-weight:800; color:#1d3557;">積木收納箱</div>
+                <div id="status-block" style="font-size:0.8rem; color:#666;">（還空空的）</div>
+              </div>
+              <div class="bin-box" id="bin-car" onclick="placeInBin('car')">
+                <div class="emoji-md">🅿️</div>
+                <div style="font-weight:800; color:#1d3557;">車車停車場</div>
+                <div id="status-car" style="font-size:0.8rem; color:#666;">（還空空的）</div>
+              </div>
+              <div class="bin-box" id="bin-bear" onclick="placeInBin('bear')">
+                <div class="emoji-md">🛋️</div>
+                <div style="font-weight:800; color:#1d3557;">玩偶溫暖小窩</div>
+                <div id="status-bear" style="font-size:0.8rem; color:#666;">（還空空的）</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-3">🧹 互動任務：先點選一個「玩具」，再點選它專屬的「家」送它回去（已完成 0/3）</div>
+          <div class="narration-text" id="text-3">
+            小宇揉揉眼睛醒來，決定立刻把玩具們送回各自的家！請你幫小宇一起分類收拾吧！
+          </div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(2)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-3" disabled onclick="goToPage(4)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="page hidden-next" id="page-4">
+        <div class="stage bg-p5" style="flex-direction: column;">
+          <div style="display:flex; align-items:center; gap:16px; margin-bottom:14px;">
+            <div class="emoji-lg">👦</div>
+            <div style="background:white; padding:10px 18px; border-radius:16px; font-weight:bold; box-shadow:0 4px 8px rgba(0,0,0,0.08);">
+              「以後每天玩玩具時，怎樣做才是最負責任的好習慣呢？」
+            </div>
+          </div>
+
+          <div class="choice-grid">
+            <div class="choice-btn" id="opt-a" onclick="chooseOption('A')">
+              <div class="emoji-md">🙈🛏️</div>
+              <div style="font-weight:800; margin:6px 0;">把玩具全踢進床底下</div>
+              <div style="font-size:0.85rem; color:#666;">眼不見為淨假裝收好了</div>
+            </div>
+
+            <div class="choice-btn" id="opt-b" onclick="chooseOption('B')">
+              <div class="emoji-md">✨📦</div>
+              <div style="font-weight:800; margin:6px 0;">玩一樣收一樣物歸原位</div>
+              <div style="font-size:0.85rem; color:#666;">自己玩的玩具自己收拾</div>
+            </div>
+
+            <div class="choice-btn" id="opt-c" onclick="chooseOption('C')">
+              <div class="emoji-md">📢😩</div>
+              <div style="font-weight:800; margin:6px 0;">全部留給媽媽幫忙收</div>
+              <div style="font-size:0.85rem; color:#666;">自己跑去看電視</div>
+            </div>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-4">🤔 動動腦任務：幫小宇選出最棒的生活好習慣！</div>
+          <div class="narration-text" id="text-4">
+            房間變得好整齊，玩具們都開心地笑了！請你幫小宇想一想，以後該怎麼保持整齊呢？
+          </div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(3)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-4" disabled onclick="goToPage(5)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="page hidden-next" id="page-5">
+        <div class="stage bg-p6" style="flex-direction: column;">
+          <div style="display:flex; align-items:flex-end; gap:20px;">
+            <div class="puppet floating"><div class="puppet-card"><div class="emoji-lg">👦🌟</div></div></div>
+            <div class="puppet"><div class="puppet-card"><div class="emoji-xl">🏠✨</div></div></div>
+            <div class="puppet floating" style="animation-delay:0.4s;"><div class="puppet-card"><div class="emoji-lg">🧸🚗🧱</div></div></div>
+          </div>
+          <div class="badge-award">
+            🏅 恭喜獲得「整理收納小管家」品格徽章！
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" style="background:#d4edda; color:#155724; border-color:#c3e6cb;">🎉 閱讀完成！你已經是愛惜物品的收納小達人了！</div>
+          <div class="narration-text" id="text-5">
+            從那天起，小宇每天睡前都會把玩具送回家，玩具王國再也沒有逃亡事件，大家每天都開開心心地一起玩！
+          </div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(4)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" style="background:var(--accent-orange);" onclick="restartBook()">🔄 再讀一次故事</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    let currentPage = 0;
+    const totalPages = 6;
+    const pageScripts = [
+      "晚上九點到了，小宇玩了一整天好累，把積木、小汽車和泰迪熊丟得滿地都是，直接跳上床睡覺了。點一點想睡覺的小宇吧！",
+      "當房間的燈全部關掉，掛在牆上的時鐘指針慢慢走到十二點……點一點午夜十二點的時鐘！",
+      "泰迪熊隊長難過地說：小宇每次玩完都不送我們回家，大家打包行李出發吧！快點擊愛心小手留住它們！",
+      "小宇揉揉眼睛醒來，決定立刻把玩具們送回各自的家！請先點選一個玩具，再點選它專屬的家！",
+      "房間變得好整齊，玩具們都開心地笑了！以後每天玩玩具時，怎樣做才是最負責任的好習慣呢？",
+      "從那天起，小宇每天睡前都會把玩具送回家，恭喜你獲得整理收納小管家品格徽章！"
+    ];
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playTone(freq, type, duration, delay = 0) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+      gain.gain.setValueAtTime(0.18, audioCtx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime + delay);
+      osc.stop(audioCtx.currentTime + delay + duration);
+    }
+
+    function sfxPageFlip() {
+      playTone(240, 'triangle', 0.15, 0);
+      playTone(340, 'triangle', 0.18, 0.08);
+    }
+
+    function sfxSuccess() {
+      playTone(523.25, 'sine', 0.18, 0);
+      playTone(659.25, 'sine', 0.18, 0.12);
+      playTone(783.99, 'sine', 0.35, 0.24);
+    }
+
+    function sfxBell() {
+      playTone(880, 'sine', 0.5, 0);
+      playTone(659.25, 'sine', 0.6, 0.35);
+    }
+
+    function speak(text) {
+      document.getElementById(`text-${currentPage}`).innerText = text;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'zh-TW';
+        utter.rate = 0.95;
+        utter.pitch = 1.05;
+        window.speechSynthesis.speak(utter);
+      }
+    }
+
+    function replayVoice() {
+      speak(document.getElementById(`text-${currentPage}`).innerText);
+    }
+
+    function goToPage(targetIndex) {
+      if (targetIndex < 0 || targetIndex >= totalPages) return;
+      sfxPageFlip();
+
+      for (let i = 0; i < totalPages; i++) {
+        const pageEl = document.getElementById(`page-${i}`);
+        pageEl.classList.remove('current', 'flipped', 'hidden-next');
+        if (i < targetIndex) {
+          pageEl.classList.add('flipped');
+        } else if (i === targetIndex) {
+          pageEl.classList.add('current');
+        } else {
+          pageEl.classList.add('hidden-next');
+        }
+      }
+
+      const dots = document.querySelectorAll('.dot');
+      dots.forEach((dot, idx) => {
+        dot.classList.remove('active', 'done');
+        if (idx < targetIndex) dot.classList.add('done');
+        if (idx === targetIndex) dot.classList.add('active');
+      });
+
+      currentPage = targetIndex;
+      if (currentPage === 5) sfxSuccess();
+      speak(pageScripts[currentPage]);
+    }
+
+    function unlockNext(pageIdx) {
+      const btn = document.getElementById(`next-${pageIdx}`);
+      if (btn && btn.disabled) {
+        btn.disabled = false;
+        sfxSuccess();
+      }
+    }
+
+    function p1TapBoy() {
+      speak("小宇打著哈欠說：「好睏喔，明天再收玩具吧……」說完就睡著了！我們翻下一頁看看發生什麼事！");
+      unlockNext(0);
+    }
+
+    let p2Done = false;
+    function p2TapClock() {
+      if (!p2Done) {
+        p2Done = true;
+        sfxBell();
+        document.getElementById('p2-toys').innerText = "🧸😮🚗";
+        document.getElementById('p2-toy-label').innerText = "神奇地醒過來的玩具們！";
+        document.getElementById('task-1').innerText = "✅ 魔法時間到了！請翻下一頁";
+        speak("噹——噹——午夜十二點鐘聲響起，地板上的玩具們竟然全部眨眨眼睛醒過來了！");
+        unlockNext(1);
+      }
+    }
+
+    let p3Done = false;
+    function p3StopEscape() {
+      if (!p3Done) {
+        p3Done = true;
+        document.getElementById('p3-marching-toys').classList.remove('marching');
+        document.getElementById('task-2').innerText = "✅ 玩具們停下腳步了！快翻下一頁幫它們回家";
+        speak("「請不要走！我以後一定會好好愛惜你們、每天送你們回家的！」玩具們聽見了，決定再給小宇一次機會！");
+        unlockNext(2);
+      }
+    }
+
+    let selectedToy = null;
+    let sortedCount = 0;
+
+    function selectToy(type) {
+      selectedToy = type;
+      ['car', 'bear', 'block'].forEach(t => {
+        document.getElementById(`toy-${t}`).classList.remove('selected');
+      });
+      document.getElementById(`toy-${type}`).classList.add('selected');
+      const names = { car: "紅色小汽車", bear: "絨毛泰迪熊", block: "彩色大積木" };
+      speak(`你拿起了${names[type]}，請點擊下面它專屬的家吧！`);
+    }
+
+    function placeInBin(binType) {
+      if (!selectedToy) {
+        speak("請先點選上面其中一個玩具喔！");
+        return;
+      }
+      if (selectedToy === binType) {
+        document.getElementById(`toy-${selectedToy}`).classList.remove('selected');
+        document.getElementById(`toy-${selectedToy}`).classList.add('sorted');
+        document.getElementById(`bin-${binType}`).classList.add('filled');
+        const statusTexts = {
+          car: "✅ 停好小汽車囉！",
+          bear: "✅ 泰迪熊舒服躺好了！",
+          block: "✅ 積木整齊排好了！"
+        };
+        document.getElementById(`status-${binType}`).innerText = statusTexts[binType];
+        document.getElementById(`status-${binType}`).style.color = "#155724";
+        sortedCount++;
+        selectedToy = null;
+        sfxSuccess();
+
+        document.getElementById('task-3').innerText = `🧹 互動任務：先點選一個「玩具」，再點選它專屬的「家」（已完成 ${sortedCount}/3）`;
+
+        if (sortedCount < 3) {
+          speak("放對位置了，好整齊喔！請繼續收拾下一個玩具！");
+        } else {
+          document.getElementById('task-3').innerText = "✅ 太棒了！所有玩具都物歸原位，請翻下一頁！";
+          speak("哇！三樣玩具全部都回到自己溫暖的家了，房間變得好乾淨！請翻下一頁！");
+          unlockNext(3);
+        }
+      } else {
+        playTone(180, 'triangle', 0.25);
+        speak("哎呀，這裡好像不是它的家喔，再看看圖片找找看正確的收納位置吧！");
+      }
+    }
+
+    function chooseOption(opt) {
+      ['opt-a', 'opt-b', 'opt-c'].forEach(id => {
+        document.getElementById(id).classList.remove('correct', 'wrong');
+      });
+
+      if (opt === 'B') {
+        document.getElementById('opt-b').classList.add('correct');
+        document.getElementById('task-4').innerText = "✅ 答對了！自己玩的玩具自己物歸原位！";
+        speak("答對了！養成玩一樣收一樣、物歸原位的好習慣，既愛惜玩具又不會讓自己絆倒喔！");
+        unlockNext(4);
+      } else if (opt === 'A') {
+        document.getElementById('opt-a').classList.add('wrong');
+        playTone(180, 'triangle', 0.25);
+        speak("把玩具踢進床底下，下次要玩就找不到了，而且玩具會很傷心喔！再選選看別的方法！");
+      } else if (opt === 'C') {
+        document.getElementById('opt-c').classList.add('wrong');
+        playTone(180, 'triangle', 0.25);
+        speak("你已經長大囉，自己的玩具應該自己負責任收拾，不能全部推給媽媽喔！再選選看！");
+      }
+    }
+
+    function restartBook() {
+      p2Done = false;
+      p3Done = false;
+      selectedToy = null;
+      sortedCount = 0;
+
+      document.getElementById('p2-toys').innerText = "🧸😢🚗";
+      document.getElementById('p2-toy-label').innerText = "睡在冰冷地板上的玩具";
+      document.getElementById('p3-marching-toys').classList.add('marching');
+
+      ['car', 'bear', 'block'].forEach(t => {
+        document.getElementById(`toy-${t}`).classList.remove('selected', 'sorted');
+        document.getElementById(`bin-${t}`).classList.remove('filled');
+        document.getElementById(`status-${t}`).innerText = "（還空空的）";
+        document.getElementById(`status-${t}`).style.color = "#666";
+      });
+
+      ['opt-a', 'opt-b', 'opt-c'].forEach(id => document.getElementById(id).classList.remove('correct', 'wrong'));
+      for (let i = 0; i < 5; i++) {
+        document.getElementById(`next-${i}`).disabled = true;
+      }
+      goToPage(0);
+    }
+
+    window.addEventListener('load', () => {
+      document.body.addEventListener('click', function initAudio() {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        document.body.removeEventListener('click', initAudio);
+      }, { once: true });
+    });
+  </script>
+</body>
+</html>

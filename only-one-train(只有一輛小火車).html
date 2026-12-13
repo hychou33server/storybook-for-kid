@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>只有一輛小火車！ — 互動翻頁繪本</title>
+  <style>
+    :root {
+      --bg-desk: #e3d5ca;
+      --book-cover: #c8b6a6;
+      --page-paper: #fdfbf7;
+      --ink-dark: #2b2d42;
+      --accent-red: #e63946;
+      --accent-blue: #457b9d;
+      --accent-green: #2a9d8f;
+      --accent-orange: #f4a261;
+    }
+
+    * { box-sizing: border-box; user-select: none; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background: radial-gradient(circle at center, #f5ebe0 0%, #d5bdaf 100%);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      color: var(--ink-dark);
+    }
+
+    .timeline-header {
+      width: 92%;
+      max-width: 900px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.88);
+      padding: 10px 20px;
+      border-radius: 30px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+
+    .book-title {
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: var(--accent-red);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .timeline-dots {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #e0e0e0;
+      color: #666;
+      font-size: 0.85rem;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+    }
+
+    .dot.active {
+      background: var(--accent-orange);
+      color: white;
+      transform: scale(1.15);
+      box-shadow: 0 2px 8px rgba(244, 162, 97, 0.5);
+    }
+
+    .dot.done {
+      background: var(--accent-green);
+      color: white;
+    }
+
+    .book-viewport {
+      width: 92%;
+      max-width: 900px;
+      height: 76vh;
+      max-height: 580px;
+      perspective: 2000px;
+      position: relative;
+    }
+
+    .book-frame {
+      width: 100%;
+      height: 100%;
+      background: var(--book-cover);
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.2), inset 0 0 10px rgba(0,0,0,0.1);
+      position: relative;
+    }
+
+    .page {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      background: var(--page-paper);
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      display: flex;
+      flex-direction: column;
+      transform-origin: left center;
+      transition: transform 0.85s cubic-bezier(0.645, 0.045, 0.355, 1), opacity 0.4s ease;
+      backface-visibility: hidden;
+      overflow: hidden;
+      border-left: 8px solid #e6dfd5;
+    }
+
+    .page.flipped {
+      transform: rotateY(-175deg);
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .page.hidden-next {
+      transform: rotateY(0deg);
+      z-index: 1;
+    }
+
+    .page.current {
+      transform: rotateY(0deg);
+      z-index: 10;
+    }
+
+    .stage {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.6s ease;
+      gap: 24px;
+      padding: 16px;
+    }
+
+    .bg-p1 { background: linear-gradient(180deg, #fff3b0 0%, #fefae0 65%, #d4a373 65%, #bc6c25 100%); }
+    .bg-p2 { background: linear-gradient(180deg, #ffccd5 0%, #fff0f3 65%, #e5989b 65%, #b5838d 100%); }
+    .bg-p3 { background: linear-gradient(180deg, #e0fbfc 0%, #f0f7f4 65%, #98c1d9 65%, #3d5a80 100%); }
+    .bg-p4 { background: linear-gradient(180deg, #fde4cf 0%, #fbf8cc 65%, #f1c0e8 65%, #cfbaf0 100%); }
+    .bg-p5 { background: linear-gradient(180deg, #bde0fe 0%, #eaf4f4 65%, #a7c957 65%, #6a994e 100%); }
+    .bg-p6 { background: linear-gradient(180deg, #d8f3dc 0%, #b7e4c7 65%, #74c69d 65%, #40916c 100%); }
+
+    .puppet {
+      position: relative;
+      filter: drop-shadow(4px 6px 5px rgba(0,0,0,0.22));
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      text-align: center;
+    }
+
+    .puppet-card {
+      background: white;
+      border: 3px dashed #d6ccc2;
+      border-radius: 24px;
+      padding: 14px 20px;
+      display: inline-block;
+    }
+
+    .emoji-xl { font-size: 88px; line-height: 1.1; }
+    .emoji-lg { font-size: 60px; line-height: 1.1; }
+    .emoji-md { font-size: 42px; line-height: 1.1; }
+
+    .puppet-name {
+      display: block;
+      margin-top: 6px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #555;
+      background: rgba(255,255,255,0.92);
+      padding: 4px 12px;
+      border-radius: 12px;
+    }
+
+    .clickable { cursor: pointer; }
+    .clickable:hover { transform: scale(1.08) rotate(-2deg); }
+    .clickable:active { transform: scale(0.95); }
+
+    @keyframes tug {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-14px) rotate(-4deg); }
+      75% { transform: translateX(14px) rotate(4deg); }
+    }
+    .tugging { animation: tug 0.45s infinite; }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    .floating { animation: float 2.4s ease-in-out infinite; }
+
+    .stop-sign {
+      position: absolute;
+      top: 16px;
+      background: var(--accent-red);
+      color: white;
+      padding: 8px 20px;
+      border-radius: 25px;
+      font-weight: 900;
+      font-size: 1.05rem;
+      border: 3px solid white;
+      box-shadow: 0 6px 15px rgba(230, 57, 70, 0.4);
+      cursor: pointer;
+      z-index: 5;
+    }
+    .stop-sign:hover { transform: scale(1.06); }
+
+    .choice-grid {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 0 16px;
+    }
+    .choice-btn {
+      background: white;
+      border: 3px solid #d6ccc2;
+      border-radius: 18px;
+      padding: 12px 16px;
+      width: 225px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.08);
+      text-align: center;
+    }
+    .choice-btn:hover {
+      transform: translateY(-5px);
+      border-color: var(--accent-blue);
+    }
+    .choice-btn.correct {
+      border-color: var(--accent-green);
+      background: #e6f6f4;
+    }
+    .choice-btn.wrong {
+      border-color: var(--accent-orange);
+      background: #fff3e6;
+    }
+
+    .hourglass-box {
+      background: white;
+      border: 4px solid var(--accent-orange);
+      border-radius: 22px;
+      padding: 16px 24px;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.12);
+      transition: transform 0.3s ease;
+    }
+    .hourglass-box:hover { transform: scale(1.05); }
+    .timer-bar {
+      width: 150px;
+      height: 16px;
+      background: #eee;
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 10px auto;
+      border: 2px solid #ccc;
+    }
+    .timer-fill {
+      width: 100%;
+      height: 100%;
+      background: var(--accent-orange);
+      transition: width 0.2s linear;
+    }
+
+    .track-zone {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: rgba(255,255,255,0.85);
+      padding: 16px 24px;
+      border-radius: 20px;
+      border: 3px dashed #6a994e;
+    }
+    .track-slot {
+      font-size: 46px;
+      min-width: 60px;
+      text-align: center;
+    }
+
+    .story-footer {
+      background: white;
+      padding: 14px 22px;
+      border-top: 2px solid #f0ebe1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .narration-text {
+      font-size: 1.12rem;
+      line-height: 1.55;
+      font-weight: 600;
+      color: var(--ink-dark);
+      min-height: 3.4rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .task-badge {
+      display: inline-block;
+      background: #fff3cd;
+      color: #856404;
+      border: 1px solid #ffeeba;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin: 0 auto;
+    }
+
+    .nav-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    .btn {
+      padding: 9px 20px;
+      border-radius: 25px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-prev { background: #e9ecef; color: #495057; }
+    .btn-prev:hover:not(:disabled) { background: #dee2e6; }
+    .btn-prev:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-audio { background: #edf2f4; color: var(--accent-blue); border: 2px solid var(--accent-blue); }
+    .btn-audio:hover { background: var(--accent-blue); color: white; }
+
+    .btn-next {
+      background: var(--accent-green);
+      color: white;
+      box-shadow: 0 4px 12px rgba(42, 157, 143, 0.35);
+    }
+    .btn-next:hover:not(:disabled) { background: #21867a; transform: translateY(-2px); }
+    .btn-next:disabled {
+      background: #adb5bd;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .badge-award {
+      background: linear-gradient(135deg, #ffd166, #f4a261);
+      color: #5c3a00;
+      padding: 14px 24px;
+      border-radius: 20px;
+      border: 4px solid white;
+      box-shadow: 0 10px 25px rgba(244, 162, 97, 0.4);
+      font-weight: 900;
+      font-size: 1.15rem;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="timeline-header">
+    <div class="book-title">🚂 《只有一輛小火車！》</div>
+    <div class="timeline-dots" id="timelineDots">
+      <div class="dot active" data-step="0">1</div>
+      <div class="dot" data-step="1">2</div>
+      <div class="dot" data-step="2">3</div>
+      <div class="dot" data-step="3">4</div>
+      <div class="dot" data-step="4">5</div>
+      <div class="dot" data-step="5">6</div>
+    </div>
+  </div>
+
+  <div class="book-viewport">
+    <div class="book-frame">
+
+      <!-- 第 1 頁 -->
+      <div class="page current" id="page-0">
+        <div class="stage bg-p1">
+          <div class="puppet">
+            <div class="puppet-card"><div class="emoji-lg">🐵</div></div>
+            <span class="puppet-name">小猴子奇奇</span>
+          </div>
+          <div class="puppet clickable floating" onclick="p1TapTrain()">
+            <div class="puppet-card"><div class="emoji-xl">🚂✨</div></div>
+            <span class="puppet-name">閃亮亮紅火車（點我鳴笛！）</span>
+          </div>
+          <div class="puppet">
+            <div class="puppet-card"><div class="emoji-lg">🐨</div></div>
+            <span class="puppet-name">無尾熊樂樂</span>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-0">✨ 互動任務：點一點中間的「閃亮亮紅火車」，聽聽看它的聲音！</div>
+          <div class="narration-text" id="text-0">幼兒園的玩具角新來了一輛閃亮亮的紅色小火車！小猴子奇奇和無尾熊樂樂同時跑過去，兩個人都好想玩！</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" disabled>⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-0" disabled onclick="goToPage(1)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 2 頁 -->
+      <div class="page hidden-next" id="page-1">
+        <div class="stage bg-p2">
+          <button class="stop-sign" id="p2-stop-btn" onclick="p2StopTug()">✋ 點這裡喊：「先停下來！」</button>
+          <div class="puppet tugging" id="p2-monkey">
+            <div class="puppet-card"><div class="emoji-lg" id="p2-m-icon">🐒💢</div></div>
+            <span class="puppet-name">奇奇：「我先看到的！」</span>
+          </div>
+          <div class="puppet tugging" id="p2-train">
+            <div class="puppet-card"><div class="emoji-xl">🚂</div></div>
+            <span class="puppet-name" id="p2-t-label">被用力拉扯的小火車</span>
+          </div>
+          <div class="puppet tugging" id="p2-koala">
+            <div class="puppet-card"><div class="emoji-lg" id="p2-k-icon">🐨💢</div></div>
+            <span class="puppet-name">樂樂：「這是我最喜歡的！」</span>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-1">⚡ 互動任務：小火車快被拉壞了！快點擊上方的「先停下來！」按鈕</div>
+          <div class="narration-text" id="text-1">奇奇抓著車頭，樂樂抓著車尾，兩個人你拉我扯誰也不讓誰，小火車發出「喀啦喀啦」快壞掉的聲音！</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(0)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-1" disabled onclick="goToPage(2)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 3 頁 -->
+      <div class="page hidden-next" id="page-2">
+        <div class="stage bg-p3" style="flex-direction: column; gap: 12px;">
+          <div style="background: white; padding: 8px 16px; border-radius: 14px; font-weight: 700;">
+            只有一輛小火車，但兩個人都想玩，怎麼辦才最公平呢？
+          </div>
+          <div class="choice-grid">
+            <div class="choice-btn" id="opt-a" onclick="chooseRule('A')">
+              <div class="emoji-md">🏃💨</div>
+              <div style="font-weight: 800; margin: 6px 0;">搶贏的人自己玩</div>
+              <div style="font-size: 0.85rem; color: #666;">抱著小火車躲起來不給別人</div>
+            </div>
+            <div class="choice-btn" id="opt-b" onclick="chooseRule('B')">
+              <div class="emoji-md">⏳🤝</div>
+              <div style="font-weight: 800; margin: 6px 0;">用沙漏計時輪流玩</div>
+              <div style="font-size: 0.85rem; color: #666;">一人玩一輪，沙漏漏完就交換</div>
+            </div>
+            <div class="choice-btn" id="opt-c" onclick="chooseRule('C')">
+              <div class="emoji-md">🙅‍♂️🧱</div>
+              <div style="font-weight: 800; margin: 6px 0;">乾脆把玩具藏起來</div>
+              <div style="font-size: 0.85rem; color: #666;">大家都不要玩算了</div>
+            </div>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-2">🤔 動動腦任務：幫奇奇和樂樂選出最公平的好辦法！</div>
+          <div class="narration-text" id="text-2">兩個人冷靜下來後，決定一起想個好主意。如果你在現場，你會建議他們用哪一種方法呢？</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(1)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-2" disabled onclick="goToPage(3)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 4 頁 -->
+      <div class="page hidden-next" id="page-3">
+        <div class="stage bg-p4">
+          <div class="puppet" id="p4-monkey">
+            <div class="puppet-card"><div class="emoji-lg" id="p4-m-emoji">🐵🚂</div></div>
+            <span class="puppet-name" id="p4-m-status">第 1 輪：奇奇開火車</span>
+          </div>
+
+          <div class="hourglass-box" onclick="startTurnTimer()">
+            <div style="font-size: 2.5rem;">⏳</div>
+            <div style="font-weight: 800; margin-top: 4px;" id="hg-title">點我翻轉沙漏</div>
+            <div class="timer-bar"><div class="timer-fill" id="hg-fill"></div></div>
+            <div style="font-size: 0.85rem; color: #666;">完成輪流：<span id="turn-count">0</span> / 2 輪</div>
+          </div>
+
+          <div class="puppet" id="p4-koala">
+            <div class="puppet-card"><div class="emoji-lg" id="p4-k-emoji">🐨👀</div></div>
+            <span class="puppet-name" id="p4-k-status">樂樂在旁邊耐心等</span>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-3">⏳ 互動任務：點擊中間的「計時沙漏」2 次，體驗公平輪流玩！</div>
+          <div class="narration-text" id="text-3">他們拿來了計時沙漏！奇奇先玩第一輪，樂樂在旁邊幫忙加油、耐心等待沙漏漏完。</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(2)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-3" disabled onclick="goToPage(4)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 5 頁 -->
+      <div class="page hidden-next" id="page-4">
+        <div class="stage bg-p5" style="flex-direction: column; gap: 14px;">
+          <div class="track-zone">
+            <div class="track-slot">🚂</div>
+            <div class="track-slot" id="slot-1">❓</div>
+            <div class="track-slot" id="slot-2">❓</div>
+            <div class="track-slot" id="slot-3">❓</div>
+            <div class="track-slot">🚉</div>
+          </div>
+          <div class="puppet clickable" onclick="addTrackPiece()">
+            <div class="puppet-card" style="padding: 10px 22px;">
+              <div class="emoji-md">🛤️🌲⛰️</div>
+            </div>
+            <span class="puppet-name">點我一起拼鐵軌（還差 <span id="track-remain">3</span> 段）</span>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-4">🤝 合作任務：連續點擊「鐵軌材料」3 次，幫他們把軌道連到火車站！</div>
+          <div class="narration-text" id="text-4">輪流玩完之後，奇奇突然想到：「如果我們一起用積木鋪一條超長鐵軌，兩個人就可以同時一起玩啦！」</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(3)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-4" disabled onclick="goToPage(5)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 6 頁 -->
+      <div class="page hidden-next" id="page-5">
+        <div class="stage bg-p6" style="flex-direction: column; gap: 10px;">
+          <div style="display: flex; gap: 18px; align-items: center;">
+            <div class="puppet floating">
+              <div class="puppet-card"><div class="emoji-lg">🐵🎶</div></div>
+            </div>
+            <div class="puppet">
+              <div class="puppet-card"><div class="emoji-xl">🚂🚃🚃</div></div>
+            </div>
+            <div class="puppet floating">
+              <div class="puppet-card"><div class="emoji-lg">🐨🎉</div></div>
+            </div>
+          </div>
+          <div class="badge-award">🏅 恭喜獲得「分享合作小達人」魔法徽章！</div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-5">🎉 閱讀完成！學會輪流與合作，快樂變成兩倍大！</div>
+          <div class="narration-text" id="text-5">嗚——嘟嘟！小火車載著兩節車廂在超長鐵軌上出發囉！奇奇負責開火車，樂樂負責當站長，兩個人一起玩比自己搶著玩更開心！</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(4)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" onclick="restartBook()">🔄 再讀一次故事</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    let currentPage = 0;
+    const totalPages = 6;
+    const pageScripts = [
+      "幼兒園的玩具角新來了一輛閃亮亮的紅色小火車！小猴子奇奇和無尾熊樂樂同時跑過去，點一點中間的小火車，聽聽看它的聲音！",
+      "奇奇抓著車頭，樂樂抓著車尾，兩個人你拉我扯誰也不讓誰！快點擊上方的「先停下來！」按鈕阻止他們吧！",
+      "兩個人冷靜下來後，決定一起想個好主意。只有一輛小火車時，用哪一種方法最公平呢？點選一張卡片試試看！",
+      "他們拿來了計時沙漏！點擊中間的沙漏兩次，體驗看看第一輪和第二輪公平交換的快樂吧！",
+      "輪流玩完之後，奇奇和樂樂決定合作鋪一條超長鐵軌！連續點擊鐵軌材料三次，把軌道連到火車站吧！",
+      "嗚——嘟嘟！小火車出發囉！奇奇當司機，樂樂當站長，學會輪流與合作，快樂變成兩倍大！"
+    ];
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playTone(freq, type, duration, delay = 0) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+      gain.gain.setValueAtTime(0.18, audioCtx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime + delay);
+      osc.stop(audioCtx.currentTime + delay + duration);
+    }
+
+    function sfxTrainWhistle() {
+      playTone(587.33, 'triangle', 0.25, 0);
+      playTone(440.00, 'triangle', 0.45, 0.22);
+    }
+
+    function sfxPageFlip() {
+      playTone(220, 'triangle', 0.15, 0);
+      playTone(330, 'triangle', 0.18, 0.08);
+    }
+
+    function sfxSuccess() {
+      playTone(523.25, 'sine', 0.18, 0);
+      playTone(659.25, 'sine', 0.18, 0.12);
+      playTone(783.99, 'sine', 0.35, 0.24);
+    }
+
+    function speak(text) {
+      document.getElementById(`text-${currentPage}`).innerText = text;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'zh-TW';
+        utter.rate = 0.95;
+        utter.pitch = 1.05;
+        window.speechSynthesis.speak(utter);
+      }
+    }
+
+    function replayVoice() {
+      speak(document.getElementById(`text-${currentPage}`).innerText);
+    }
+
+    function goToPage(targetIndex) {
+      if (targetIndex < 0 || targetIndex >= totalPages) return;
+      sfxPageFlip();
+
+      for (let i = 0; i < totalPages; i++) {
+        const pageEl = document.getElementById(`page-${i}`);
+        pageEl.classList.remove('current', 'flipped', 'hidden-next');
+        if (i < targetIndex) {
+          pageEl.classList.add('flipped');
+        } else if (i === targetIndex) {
+          pageEl.classList.add('current');
+        } else {
+          pageEl.classList.add('hidden-next');
+        }
+      }
+
+      const dots = document.querySelectorAll('.dot');
+      dots.forEach((dot, idx) => {
+        dot.classList.remove('active', 'done');
+        if (idx < targetIndex) dot.classList.add('done');
+        if (idx === targetIndex) dot.classList.add('active');
+      });
+
+      currentPage = targetIndex;
+      if (currentPage === 5) sfxTrainWhistle();
+      speak(pageScripts[currentPage]);
+    }
+
+    function unlockNext(pageIdx) {
+      const btn = document.getElementById(`next-${pageIdx}`);
+      if (btn && btn.disabled) {
+        btn.disabled = false;
+        sfxSuccess();
+      }
+    }
+
+    // 第 1 頁互動
+    function p1TapTrain() {
+      sfxTrainWhistle();
+      speak("嗚——嘟嘟！這是一輛超級帥氣的紅色小火車！奇奇和樂樂都好喜歡，我們翻下一頁看看發生什麼事！");
+      unlockNext(0);
+    }
+
+    // 第 2 頁互動
+    let p2Stopped = false;
+    function p2StopTug() {
+      if (p2Stopped) return;
+      p2Stopped = true;
+      ['p2-monkey', 'p2-train', 'p2-koala'].forEach(id => document.getElementById(id).classList.remove('tugging'));
+      document.getElementById('p2-m-icon').innerText = "🐵😮";
+      document.getElementById('p2-k-icon').innerText = "🐨😮";
+      document.getElementById('p2-t-label').innerText = "平安無事的小火車";
+      document.getElementById('p2-stop-btn').innerText = "✅ 太好了！大家都停下來了";
+      document.getElementById('p2-stop-btn').style.background = "#2a9d8f";
+      document.getElementById('task-1').innerText = "✅ 任務完成！小火車沒有被拉壞，請翻下一頁";
+      speak("太好了！聽到你的提醒，奇奇和樂樂立刻鬆開手停了下來，小火車平安無事！");
+      unlockNext(1);
+    }
+
+    // 第 3 頁互動
+    function chooseRule(opt) {
+      ['opt-a', 'opt-b', 'opt-c'].forEach(id => document.getElementById(id).classList.remove('correct', 'wrong'));
+      if (opt === 'B') {
+        document.getElementById('opt-b').classList.add('correct');
+        document.getElementById('task-2').innerText = "✅ 答對了！用沙漏計時輪流玩最公平！";
+        speak("答對了！用沙漏計時輪流玩，每個人都有一樣長的時間可以玩，既公平又不會吵架！");
+        unlockNext(2);
+      } else if (opt === 'A') {
+        document.getElementById('opt-a').classList.add('wrong');
+        playTone(180, 'triangle', 0.25);
+        speak("如果用搶的自己躲起來玩，另一個好朋友會很難過喔！再選選看別的方法吧！");
+      } else {
+        document.getElementById('opt-c').classList.add('wrong');
+        playTone(180, 'triangle', 0.25);
+        speak("把玩具藏起來大家都不能玩，太可惜啦！其實有方法可以讓兩個人都玩到喔！");
+      }
+    }
+
+    // 第 4 頁互動：輪流沙漏
+    let turnsDone = 0;
+    let timerRunning = false;
+    function startTurnTimer() {
+      if (timerRunning || turnsDone >= 2) return;
+      timerRunning = true;
+      const fill = document.getElementById('hg-fill');
+      const title = document.getElementById('hg-title');
+      fill.style.width = "100%";
+
+      if (turnsDone === 0) {
+        title.innerText = "奇奇遊玩中…";
+        speak("沙漏開始計時！第 1 輪由奇奇先開小火車，樂樂在旁邊耐心等待！");
+      } else {
+        title.innerText = "樂樂遊玩中…";
+        speak("時間到，交換囉！第 2 輪換樂樂開小火車，奇奇也守信用地在旁邊等！");
+      }
+
+      let pct = 100;
+      const interval = setInterval(() => {
+        pct -= 10;
+        fill.style.width = pct + "%";
+        if (pct <= 0) {
+          clearInterval(interval);
+          timerRunning = false;
+          turnsDone++;
+          document.getElementById('turn-count').innerText = turnsDone;
+          sfxSuccess();
+
+          if (turnsDone === 1) {
+            document.getElementById('p4-m-emoji').innerText = "🐵😊";
+            document.getElementById('p4-m-status').innerText = "奇奇玩好第 1 輪了";
+            document.getElementById('p4-k-emoji').innerText = "🐨🚂";
+            document.getElementById('p4-k-status').innerText = "換第 2 輪：樂樂開火車";
+            title.innerText = "點我開始第 2 輪";
+            speak("叮咚！第 1 輪時間到，奇奇大方地把火車交給樂樂！再點一次沙漏開始第 2 輪吧！");
+          } else {
+            document.getElementById('p4-k-emoji').innerText = "🐨😊";
+            document.getElementById('p4-k-status').innerText = "樂樂也玩好第 2 輪了";
+            title.innerText = "輪流完成！";
+            document.getElementById('task-3').innerText = "✅ 太棒了！兩個人都開心地玩到了，請翻下一頁";
+            speak("兩個人都遵守約定輪流玩完了，沒有人吵架，大家都好開心！請翻下一頁！");
+            unlockNext(3);
+          }
+        }
+      }, 220);
+    }
+
+    // 第 5 頁互動：合作鋪鐵軌
+    let tracksBuilt = 0;
+    const trackIcons = ["🛤️", "🌉", "🌲🛤️"];
+    function addTrackPiece() {
+      if (tracksBuilt >= 3) return;
+      tracksBuilt++;
+      playTone(300 + tracksBuilt * 100, 'sine', 0.2);
+      document.getElementById(`slot-${tracksBuilt}`).innerText = trackIcons[tracksBuilt - 1];
+      const remain = 3 - tracksBuilt;
+      document.getElementById('track-remain').innerText = remain;
+
+      if (tracksBuilt < 3) {
+        speak(`太棒了，拼好第 ${tracksBuilt} 段鐵軌！還差 ${remain} 段就能連到車站囉！`);
+      } else {
+        document.getElementById('task-4').innerText = "✅ 超長鐵軌完成！點擊「翻下一頁」準備出發";
+        speak("哇！奇奇和樂樂一起合作，把整條超長鐵軌都拼好了！快翻下一頁讓火車出發吧！");
+        unlockNext(4);
+      }
+    }
+
+    function restartBook() {
+      p2Stopped = false;
+      turnsDone = 0;
+      tracksBuilt = 0;
+      ['p2-monkey', 'p2-train', 'p2-koala'].forEach(id => document.getElementById(id).classList.add('tugging'));
+      document.getElementById('p2-m-icon').innerText = "🐒💢";
+      document.getElementById('p2-k-icon').innerText = "🐨💢";
+      document.getElementById('p2-t-label').innerText = "被用力拉扯的小火車";
+      document.getElementById('p2-stop-btn').innerText = "✋ 點這裡喊：「先停下來！」";
+      document.getElementById('p2-stop-btn').style.background = "#e63946";
+      ['opt-a', 'opt-b', 'opt-c'].forEach(id => document.getElementById(id).classList.remove('correct', 'wrong'));
+      document.getElementById('p4-m-emoji').innerText = "🐵🚂";
+      document.getElementById('p4-m-status').innerText = "第 1 輪：奇奇開火車";
+      document.getElementById('p4-k-emoji').innerText = "🐨👀";
+      document.getElementById('p4-k-status').innerText = "樂樂在旁邊耐心等";
+      document.getElementById('hg-title').innerText = "點我翻轉沙漏";
+      document.getElementById('hg-fill').style.width = "100%";
+      document.getElementById('turn-count').innerText = "0";
+      for (let i = 1; i <= 3; i++) document.getElementById(`slot-${i}`).innerText = "❓";
+      document.getElementById('track-remain').innerText = "3";
+      for (let i = 0; i < 5; i++) document.getElementById(`next-${i}`).disabled = true;
+      goToPage(0);
+    }
+
+    window.addEventListener('load', () => {
+      document.body.addEventListener('click', function initAudio() {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        document.body.removeEventListener('click', initAudio);
+      }, { once: true });
+    });
+  </script>
+</body>
+</html>

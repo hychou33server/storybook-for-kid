@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>森林裡的魔法三句話 — 互動翻頁繪本</title>
+  <style>
+    :root {
+      --book-cover: #2d6a4f;
+      --page-paper: #fdfbf7;
+      --ink-dark: #2b2d42;
+      --accent-green: #2a9d8f;
+      --accent-blue: #3a86ff;
+      --accent-orange: #f4a261;
+      --accent-pink: #e76f51;
+      --accent-gold: #e9c46a;
+    }
+
+    * { box-sizing: border-box; user-select: none; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background: radial-gradient(circle at center, #d8f3dc 0%, #74c69d 100%);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      color: var(--ink-dark);
+    }
+
+    .timeline-header {
+      width: 92%;
+      max-width: 900px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.94);
+      padding: 10px 20px;
+      border-radius: 30px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    }
+
+    .book-title {
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: var(--book-cover);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .timeline-dots {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #e0e0e0;
+      color: #666;
+      font-size: 0.85rem;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+    }
+
+    .dot.active {
+      background: var(--accent-orange);
+      color: white;
+      transform: scale(1.15);
+      box-shadow: 0 2px 8px rgba(244, 162, 97, 0.5);
+    }
+
+    .dot.done {
+      background: var(--accent-green);
+      color: white;
+    }
+
+    .book-viewport {
+      width: 92%;
+      max-width: 900px;
+      height: 76vh;
+      max-height: 580px;
+      perspective: 2000px;
+      position: relative;
+    }
+
+    .book-frame {
+      width: 100%;
+      height: 100%;
+      background: var(--book-cover);
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: 0 20px 45px rgba(0,0,0,0.28), inset 0 0 10px rgba(0,0,0,0.2);
+      position: relative;
+    }
+
+    .page {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      background: var(--page-paper);
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.12);
+      display: flex;
+      flex-direction: column;
+      transform-origin: left center;
+      transition: transform 0.85s cubic-bezier(0.645, 0.045, 0.355, 1), opacity 0.4s ease;
+      backface-visibility: hidden;
+      overflow: hidden;
+      border-left: 8px solid #dcd4c8;
+    }
+
+    .page.flipped {
+      transform: rotateY(-175deg);
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .page.hidden-next {
+      transform: rotateY(0deg);
+      z-index: 1;
+    }
+
+    .page.current {
+      transform: rotateY(0deg);
+      z-index: 10;
+    }
+
+    .stage {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.6s ease;
+    }
+
+    .bg-p1 { background: linear-gradient(180deg, #bde0fe 0%, #eaf4f4 65%, #95d5b2 65%, #52b788 100%); }
+    .bg-p2 { background: linear-gradient(180deg, #fde4cf 0%, #fbf8cc 65%, #b7e4c7 65%, #74c69d 100%); }
+    .bg-p3 { background: linear-gradient(180deg, #ffccd5 0%, #fff0f3 65%, #d8e2dc 65%, #a3b18a 100%); }
+    .bg-p4 { background: linear-gradient(180deg, #e0fbfc 0%, #c2dfe3 65%, #9db4c0 65%, #5c6b73 100%); }
+    .bg-p5 { background: linear-gradient(180deg, #fefae0 0%, #faedcd 65%, #ccd5ae 65%, #a3b18a 100%); }
+    .bg-p6 { background: linear-gradient(180deg, #d8f3dc 0%, #b7e4c7 65%, #74c69d 65%, #40916c 100%); }
+
+    .puppet {
+      position: relative;
+      filter: drop-shadow(4px 6px 5px rgba(0,0,0,0.2));
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      text-align: center;
+    }
+
+    .puppet-card {
+      background: white;
+      border: 3px dashed #d6ccc2;
+      border-radius: 24px;
+      padding: 14px 22px;
+      display: inline-block;
+    }
+
+    .emoji-xl { font-size: 90px; line-height: 1.1; }
+    .emoji-lg { font-size: 62px; line-height: 1.1; }
+    .emoji-md { font-size: 44px; line-height: 1.1; }
+
+    .puppet-name {
+      display: block;
+      margin-top: 6px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #444;
+      background: rgba(255,255,255,0.95);
+      padding: 3px 12px;
+      border-radius: 10px;
+    }
+
+    .clickable { cursor: pointer; }
+    .clickable:hover { transform: scale(1.08) rotate(-2deg); }
+    .clickable:active { transform: scale(0.95); }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    .floating { animation: float 2.4s ease-in-out infinite; }
+
+    /* 魔法泡泡按鈕 */
+    .magic-bubbles {
+      display: flex;
+      gap: 16px;
+      margin-left: 25px;
+      flex-direction: column;
+    }
+    .bubble-btn {
+      background: linear-gradient(135deg, #fff, #fff8e7);
+      border: 3px solid var(--accent-gold);
+      border-radius: 24px;
+      padding: 10px 20px;
+      font-size: 1rem;
+      font-weight: 800;
+      color: #5c3a00;
+      cursor: pointer;
+      box-shadow: 0 5px 12px rgba(0,0,0,0.12);
+      transition: all 0.25s;
+    }
+    .bubble-btn:hover {
+      transform: scale(1.06);
+      background: #fff3cd;
+    }
+
+    /* 第 5 頁：選擇題卡片 */
+    .choice-grid {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 0 20px;
+    }
+    .choice-btn {
+      background: white;
+      border: 3px solid #d6ccc2;
+      border-radius: 18px;
+      padding: 16px 20px;
+      width: 215px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.08);
+      text-align: center;
+    }
+    .choice-btn:hover {
+      transform: translateY(-5px);
+      border-color: var(--accent-blue);
+    }
+    .choice-btn.correct {
+      border-color: var(--accent-green);
+      background: #e6f6f4;
+    }
+    .choice-btn.wrong {
+      border-color: var(--accent-orange);
+      background: #fff3e6;
+    }
+
+    .story-footer {
+      background: white;
+      padding: 18px 24px;
+      border-top: 2px solid #f0ebe1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .narration-text {
+      font-size: 1.15rem;
+      line-height: 1.6;
+      font-weight: 600;
+      color: var(--ink-dark);
+      min-height: 3.6rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .task-badge {
+      display: inline-block;
+      background: #fff3cd;
+      color: #856404;
+      border: 1px solid #ffeeba;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin: 0 auto;
+    }
+
+    .nav-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    .btn {
+      padding: 10px 22px;
+      border-radius: 25px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-prev { background: #e9ecef; color: #495057; }
+    .btn-prev:hover:not(:disabled) { background: #dee2e6; }
+    .btn-prev:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-audio { background: #edf2f4; color: var(--accent-blue); border: 2px solid var(--accent-blue); }
+    .btn-audio:hover { background: var(--accent-blue); color: white; }
+
+    .btn-next {
+      background: var(--accent-green);
+      color: white;
+      box-shadow: 0 4px 12px rgba(42, 157, 143, 0.35);
+    }
+    .btn-next:hover:not(:disabled) { background: #21867a; transform: translateY(-2px); }
+    .btn-next:disabled {
+      background: #adb5bd;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .badge-award {
+      background: linear-gradient(135deg, #ffd166, #f4a261);
+      color: #5c3a00;
+      padding: 14px 28px;
+      border-radius: 20px;
+      border: 4px solid white;
+      box-shadow: 0 10px 25px rgba(244, 162, 97, 0.4);
+      font-weight: 900;
+      font-size: 1.18rem;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="timeline-header">
+    <div class="book-title">✨ 《森林裡的魔法三句話》</div>
+    <div class="timeline-dots" id="timelineDots">
+      <div class="dot active" data-step="0">1</div>
+      <div class="dot" data-step="1">2</div>
+      <div class="dot" data-step="2">3</div>
+      <div class="dot" data-step="3">4</div>
+      <div class="dot" data-step="4">5</div>
+      <div class="dot" data-step="5">6</div>
+    </div>
+  </div>
+
+  <div class="book-viewport">
+    <div class="book-frame">
+
+      <!-- 第 1 頁：故事開端 -->
+      <div class="page current" id="page-0">
+        <div class="stage bg-p1">
+          <div class="puppet clickable floating" onclick="p1TapOwl()">
+            <div class="puppet-card"><div class="emoji-xl">🦉✨</div></div>
+            <span class="puppet-name">智慧貓頭鷹爺爺（點我）</span>
+          </div>
+          <div class="puppet" style="margin-left: 35px;">
+            <div class="puppet-card"><div class="emoji-lg">🐿️💬</div></div>
+            <span class="puppet-name">小松鼠果果</span>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-0">✨ 互動任務：點一點智慧貓頭鷹爺爺，聽聽他要送給森林朋友什麼寶物！</div>
+          <div class="narration-text" id="text-0">
+            在陽光森林裡，貓頭鷹爺爺準備了「三句魔法咒語」，聽說只要學會這三句話，就能讓每個朋友都變得好開心！
+          </div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" disabled>⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-0" disabled onclick="goToPage(1)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 2 頁：第一句魔法「請」 -->
+      <div class="page hidden-next" id="page-1">
+        <div class="stage bg-p2">
+          <div class="puppet">
+            <div class="puppet-card"><div class="emoji-lg" id="p2-bear-icon">🐻🎨</div></div>
+            <span class="puppet-name">拿著彩色筆的小熊</span>
+          </div>
+          <div class="magic-bubbles">
+            <button class="bubble-btn" onclick="p2Choose('command')">😤「喂！把紅色畫筆給我！」</button>
+            <button class="bubble-btn" onclick="p2Choose('please')">✨「請問可以借我紅色畫筆嗎？」</button>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-1">🪄 第一句魔法：小松鼠想借畫筆，點選有「魔法禮貌」的說法！</div>
+          <div class="narration-text" id="text-1">
+            畫畫課時，小松鼠想向小熊借紅色的蠟筆。他該怎麼開口說，小熊才會開心地借給他呢？
+          </div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(0)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-1" disabled onclick="goToPage(2)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 3 頁：第二句魔法「對不起」 -->
+      <div class="page hidden-next" id="page-2">
+        <div class="stage bg-p3">
+          <div class="puppet">
+            <div class="puppet-card"><div class="emoji-lg" id="p3-deer-icon">🦌💧</div></div>
+            <span class="puppet-name">牛奶灑在桌上的小鹿</span>
+          </div>
+          <div class="magic-bubbles">
+            <button class="bubble-btn" onclick="p3Choose('ignore')">🙈「不是我弄的，快跑走！」</button>
+            <button class="bubble-btn" onclick="p3Choose('sorry')">💖「對不起！我不是故意的，我幫你擦！」</button>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-2">🪄 第二句魔法：小松鼠轉身時不小心撞倒小鹿的牛奶，快施展第二句魔法！</div>
+          <div class="narration-text" id="text-2">
+            糟糕！小松鼠拿畫筆轉身時，手肘不小心撞倒了小鹿的牛奶杯！這時候該用哪一句魔法呢？
+          </div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(1)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-2" disabled onclick="goToPage(3)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 4 頁：第三句魔法「謝謝」 -->
+      <div class="page hidden-next" id="page-3">
+        <div class="stage bg-p4">
+          <div class="puppet">
+            <div class="puppet-card"><div class="emoji-lg" id="p4-bunny-icon">🐰🧻</div></div>
+            <span class="puppet-name">遞上抹布幫忙的小白兔</span>
+          </div>
+          <div class="magic-bubbles">
+            <button class="bubble-btn" onclick="p4Choose('silent')">😶（默默拿走什麼都不說）</button>
+            <button class="bubble-btn" onclick="p4Choose('thanks')">🌟「謝謝你幫我的忙，你真好！」</button>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-3">🪄 第三句魔法：小白兔主動拿抹布過來幫忙，快送出溫暖的感謝咒語！</div>
+          <div class="narration-text" id="text-3">
+            熱心的小白兔看見了，立刻跑去拿了乾淨的抹布遞給小松鼠幫忙擦桌子！小松鼠應該怎麼回應呢？
+          </div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(2)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-3" disabled onclick="goToPage(4)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 5 頁：生活情境思辨選擇題 -->
+      <div class="page hidden-next" id="page-4">
+        <div class="stage bg-p5" style="flex-direction: column;">
+          <div style="display:flex; align-items:center; gap:16px; margin-bottom:14px;">
+            <div class="emoji-lg">🐿️</div>
+            <div style="background:white; padding:10px 18px; border-radius:16px; font-weight:bold; box-shadow:0 4px 8px rgba(0,0,0,0.08);">
+              「在學校排隊裝水時，前面同學沒發現後面有人，我該怎麼說？」
+            </div>
+          </div>
+
+          <div class="choice-grid">
+            <div class="choice-btn" id="opt-a" onclick="chooseOption('A')">
+              <div class="emoji-md">😤👐</div>
+              <div style="font-weight:800; margin:6px 0;">直接從旁邊擠過去</div>
+              <div style="font-size:0.85rem; color:#666;">推開別人搶先裝水</div>
+            </div>
+
+            <div class="choice-btn" id="opt-b" onclick="chooseOption('B')">
+              <div class="emoji-md">😊🗣️</div>
+              <div style="font-weight:800; margin:6px 0;">微笑說「請借過一下，謝謝」</div>
+              <div style="font-size:0.85rem; color:#666;">使用魔法禮貌咒語</div>
+            </div>
+
+            <div class="choice-btn" id="opt-c" onclick="chooseOption('C')">
+              <div class="emoji-md">😠💢</div>
+              <div style="font-weight:800; margin:6px 0;">大聲罵他擋住路</div>
+              <div style="font-size:0.85rem; color:#666;">生氣地對同學吼叫</div>
+            </div>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-4">🤔 動動腦任務：選出最有禮貌、最友善的溝通方式！</div>
+          <div class="narration-text" id="text-4">
+            魔法三句話不只在森林裡有用，在幼稚園和小學也超級好用！請幫小松鼠選出最棒的做法！
+          </div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(3)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-4" disabled onclick="goToPage(5)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 6 頁：結尾與徽章 -->
+      <div class="page hidden-next" id="page-5">
+        <div class="stage bg-p6" style="flex-direction: column;">
+          <div style="display:flex; align-items:flex-end; gap:18px;">
+            <div class="puppet floating"><div class="puppet-card"><div class="emoji-lg">🐻🎨</div></div></div>
+            <div class="puppet"><div class="puppet-card"><div class="emoji-xl">🐿️🌟</div></div></div>
+            <div class="puppet floating" style="animation-delay:0.4s;"><div class="puppet-card"><div class="emoji-lg">🦌🐰❤️</div></div></div>
+          </div>
+          <div class="badge-award">
+            🏅 恭喜獲得「禮貌魔法小天使」品格徽章！
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" style="background:#d4edda; color:#155724; border-color:#c3e6cb;">🎉 閱讀完成！你已經掌握「請、謝謝、對不起」三大魔法了！</div>
+          <div class="narration-text" id="text-5">
+            「請、對不起、謝謝」這三句魔法話，讓森林裡的大家每天都開開心心地一起畫畫與遊戲！記得每天都要把魔法帶在身上喔！
+          </div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(4)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" style="background:var(--accent-orange);" onclick="restartBook()">🔄 再讀一次故事</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    let currentPage = 0;
+    const totalPages = 6;
+    const pageScripts = [
+      "在陽光森林裡，貓頭鷹爺爺準備了三句魔法咒語，只要學會這三句話，就能讓每個朋友都變得好開心！點一點貓頭鷹爺爺吧！",
+      "畫畫課時，小松鼠想向小熊借紅色的蠟筆。他該怎麼開口說，小熊才會開心地借給他呢？",
+      "糟糕！小松鼠轉身時不小心撞倒了小鹿的牛奶杯！這時候該用哪一句魔法呢？",
+      "熱心的小白兔看見了，立刻拿了乾淨的抹布遞給小松鼠幫忙擦桌子！小松鼠應該怎麼回應呢？",
+      "魔法三句話不只在森林裡有用，在學校也超級好用！在排隊裝水時，如果前面同學沒注意到你，該怎麼說呢？",
+      "請、對不起、謝謝這三句魔法話，讓大家每天都開開心心！恭喜你獲得禮貌魔法小天使品格徽章！"
+    ];
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playTone(freq, type, duration, delay = 0) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+      gain.gain.setValueAtTime(0.18, audioCtx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime + delay);
+      osc.stop(audioCtx.currentTime + delay + duration);
+    }
+
+    function sfxPageFlip() {
+      playTone(250, 'triangle', 0.15, 0);
+      playTone(350, 'triangle', 0.18, 0.08);
+    }
+
+    function sfxSuccess() {
+      playTone(523.25, 'sine', 0.16, 0);
+      playTone(659.25, 'sine', 0.16, 0.11);
+      playTone(783.99, 'sine', 0.16, 0.22);
+      playTone(1046.5, 'sine', 0.35, 0.33);
+    }
+
+    function speak(text) {
+      document.getElementById(`text-${currentPage}`).innerText = text;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'zh-TW';
+        utter.rate = 0.95;
+        utter.pitch = 1.05;
+        window.speechSynthesis.speak(utter);
+      }
+    }
+
+    function replayVoice() {
+      speak(document.getElementById(`text-${currentPage}`).innerText);
+    }
+
+    function goToPage(targetIndex) {
+      if (targetIndex < 0 || targetIndex >= totalPages) return;
+      sfxPageFlip();
+
+      for (let i = 0; i < totalPages; i++) {
+        const pageEl = document.getElementById(`page-${i}`);
+        pageEl.classList.remove('current', 'flipped', 'hidden-next');
+        if (i < targetIndex) {
+          pageEl.classList.add('flipped');
+        } else if (i === targetIndex) {
+          pageEl.classList.add('current');
+        } else {
+          pageEl.classList.add('hidden-next');
+        }
+      }
+
+      const dots = document.querySelectorAll('.dot');
+      dots.forEach((dot, idx) => {
+        dot.classList.remove('active', 'done');
+        if (idx < targetIndex) dot.classList.add('done');
+        if (idx === targetIndex) dot.classList.add('active');
+      });
+
+      currentPage = targetIndex;
+      if (currentPage === 5) sfxSuccess();
+      speak(pageScripts[currentPage]);
+    }
+
+    function unlockNext(pageIdx) {
+      const btn = document.getElementById(`next-${pageIdx}`);
+      if (btn && btn.disabled) {
+        btn.disabled = false;
+        sfxSuccess();
+      }
+    }
+
+    function p1TapOwl() {
+      speak("貓頭鷹爺爺微笑著說：「魔法三句話就是『請、對不起、謝謝』！快翻下一頁試試看它們的威力吧！」");
+      unlockNext(0);
+    }
+
+    function p2Choose(choice) {
+      if (choice === 'please') {
+        document.getElementById('p2-bear-icon').innerText = "🐻😊🖍️";
+        document.getElementById('task-1').innerText = "✅ 魔法生效！加上「請」字讓請求變得好溫暖！";
+        speak("小熊開心地把紅色蠟筆遞過來：「沒問題，給你用！」加上『請』字，朋友就會很樂意幫忙喔！");
+        unlockNext(1);
+      } else {
+        playTone(180, 'triangle', 0.25);
+        speak("用命令的口氣大喊，小熊會嚇一跳也會覺得不舒服喔！試著加上魔法字「請」再說一次吧！");
+      }
+    }
+
+    function p3Choose(choice) {
+      if (choice === 'sorry') {
+        document.getElementById('p3-deer-icon').innerText = "🦌😊✨";
+        document.getElementById('task-2').innerText = "✅ 魔法生效！真誠說「對不起」能化解不開心！";
+        speak("小鹿點點頭說：「沒關係，我們一起擦乾淨吧！」不小心犯錯時勇敢說『對不起』，就能保護珍貴的友誼！");
+        unlockNext(2);
+      } else {
+        playTone(180, 'triangle', 0.25);
+        speak("偷偷跑走會讓小鹿又難過又生氣喔！勇敢說出第二句魔法「對不起」試試看！");
+      }
+    }
+
+    function p4Choose(choice) {
+      if (choice === 'thanks') {
+        document.getElementById('p4-bunny-icon').innerText = "🐰🥰🌟";
+        document.getElementById('task-3').innerText = "✅ 魔法生效！說「謝謝」讓幫忙的人心裡暖洋洋！";
+        speak("小白兔開心地跳了起來：「不客氣，能幫到你我也很開心！」別人幫助我們時，一定要大聲說『謝謝』喔！");
+        unlockNext(3);
+      } else {
+        playTone(180, 'triangle', 0.25);
+        speak("如果什麼都不說，小白兔會不知道你有沒有收到他的好意喔！快對他說第三句魔法「謝謝」吧！");
+      }
+    }
+
+    function chooseOption(opt) {
+      ['opt-a', 'opt-b', 'opt-c'].forEach(id => {
+        document.getElementById(id).classList.remove('correct', 'wrong');
+      });
+
+      if (opt === 'B') {
+        document.getElementById('opt-b').classList.add('correct');
+        document.getElementById('task-4').innerText = "✅ 答對了！你把魔法三句話用得真棒！";
+        speak("答對了！微笑說出「請借過一下，謝謝」，同學聽了會立刻讓開，大家都會覺得你很有禮貌喔！");
+        unlockNext(4);
+      } else if (opt === 'A') {
+        document.getElementById('opt-a').classList.add('wrong');
+        playTone(180, 'triangle', 0.25);
+        speak("直接推擠很容易讓同學跌倒受傷喔！試著用魔法三句話溫柔地提醒他吧！");
+      } else if (opt === 'C') {
+        document.getElementById('opt-c').classList.add('wrong');
+        playTone(180, 'triangle', 0.25);
+        speak("大聲罵人會引起吵架喔！用「請」和「謝謝」來溝通會更有效！");
+      }
+    }
+
+    function restartBook() {
+      document.getElementById('p2-bear-icon').innerText = "🐻🎨";
+      document.getElementById('p3-deer-icon').innerText = "🦌💧";
+      document.getElementById('p4-bunny-icon').innerText = "🐰🧻";
+      ['opt-a', 'opt-b', 'opt-c'].forEach(id => document.getElementById(id).classList.remove('correct', 'wrong'));
+      for (let i = 0; i < 5; i++) {
+        document.getElementById(`next-${i}`).disabled = true;
+      }
+      goToPage(0);
+    }
+
+    window.addEventListener('load', () => {
+      document.body.addEventListener('click', function initAudio() {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        document.body.removeEventListener('click', initAudio);
+      }, { once: true });
+    });
+  </script>
+</body>
+</html>

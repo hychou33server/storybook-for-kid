@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>破掉的蜂蜜罐是誰弄的？ — 互動翻頁繪本</title>
+  <style>
+    :root {
+      --bg-desk: #f3e5ab;
+      --book-cover: #c68b59;
+      --page-paper: #fdfbf7;
+      --ink-dark: #2b2d42;
+      --accent-amber: #f59e0b;
+      --accent-blue: #457b9d;
+      --accent-green: #2a9d8f;
+      --accent-brown: #8c5a3c;
+    }
+
+    * { box-sizing: border-box; user-select: none; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background: radial-gradient(circle at center, #fefae0 0%, #e9c46a 100%);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      color: var(--ink-dark);
+    }
+
+    .timeline-header {
+      width: 92%;
+      max-width: 900px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.9);
+      padding: 10px 20px;
+      border-radius: 30px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+
+    .book-title {
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: var(--accent-brown);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .timeline-dots {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #e0e0e0;
+      color: #666;
+      font-size: 0.85rem;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+    }
+
+    .dot.active {
+      background: var(--accent-amber);
+      color: white;
+      transform: scale(1.15);
+      box-shadow: 0 2px 8px rgba(245, 158, 11, 0.5);
+    }
+
+    .dot.done {
+      background: var(--accent-green);
+      color: white;
+    }
+
+    .book-viewport {
+      width: 92%;
+      max-width: 900px;
+      height: 76vh;
+      max-height: 580px;
+      perspective: 2000px;
+      position: relative;
+    }
+
+    .book-frame {
+      width: 100%;
+      height: 100%;
+      background: var(--book-cover);
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.2), inset 0 0 10px rgba(0,0,0,0.15);
+      position: relative;
+    }
+
+    .page {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      background: var(--page-paper);
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      display: flex;
+      flex-direction: column;
+      transform-origin: left center;
+      transition: transform 0.85s cubic-bezier(0.645, 0.045, 0.355, 1), opacity 0.4s ease;
+      backface-visibility: hidden;
+      overflow: hidden;
+      border-left: 8px solid #e6dfd5;
+    }
+
+    .page.flipped {
+      transform: rotateY(-175deg);
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .page.hidden-next {
+      transform: rotateY(0deg);
+      z-index: 1;
+    }
+
+    .page.current {
+      transform: rotateY(0deg);
+      z-index: 10;
+    }
+
+    .stage {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.6s ease;
+      gap: 24px;
+      padding: 16px;
+    }
+
+    .bg-p1 { background: linear-gradient(180deg, #fff3b0 0%, #fefae0 65%, #ddb892 65%, #b08968 100%); }
+    .bg-p2 { background: linear-gradient(180deg, #fde4cf 0%, #fff1e6 65%, #e6ccb2 65%, #9c6644 100%); }
+    .bg-p3 { background: linear-gradient(180deg, #e2ece9 0%, #f0efeb 65%, #ccd5ae 65%, #a3b18a 100%); }
+    .bg-p4 { background: linear-gradient(180deg, #ffccd5 0%, #fff0f3 65%, #e5989b 65%, #b5838d 100%); }
+    .bg-p5 { background: linear-gradient(180deg, #caf0f8 0%, #edf6f9 65%, #a8dadc 65%, #457b9d 100%); }
+    .bg-p6 { background: linear-gradient(180deg, #d8f3dc 0%, #fefae0 65%, #95d5b2 65%, #52b788 100%); }
+
+    .puppet {
+      position: relative;
+      filter: drop-shadow(4px 6px 5px rgba(0,0,0,0.22));
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      text-align: center;
+    }
+
+    .puppet-card {
+      background: white;
+      border: 3px dashed #d6ccc2;
+      border-radius: 24px;
+      padding: 14px 22px;
+      display: inline-block;
+    }
+
+    .emoji-xl { font-size: 90px; line-height: 1.1; }
+    .emoji-lg { font-size: 62px; line-height: 1.1; }
+    .emoji-md { font-size: 44px; line-height: 1.1; }
+
+    .puppet-name {
+      display: block;
+      margin-top: 6px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #555;
+      background: rgba(255,255,255,0.92);
+      padding: 4px 12px;
+      border-radius: 12px;
+    }
+
+    .clickable { cursor: pointer; }
+    .clickable:hover { transform: scale(1.08) rotate(-2deg); }
+    .clickable:active { transform: scale(0.95); }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-7px) rotate(-3deg); }
+      75% { transform: translateX(7px) rotate(3deg); }
+    }
+    .shaking { animation: shake 0.45s infinite; }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    .floating { animation: float 2.5s ease-in-out infinite; }
+
+    .clue-grid {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .clue-card {
+      background: white;
+      border: 3px solid #d6ccc2;
+      border-radius: 18px;
+      padding: 14px 16px;
+      width: 210px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      box-shadow: 0 5px 12px rgba(0,0,0,0.08);
+      text-align: center;
+    }
+    .clue-card:hover { transform: translateY(-4px); border-color: var(--accent-amber); }
+    .clue-card.checked {
+      border-color: var(--accent-green);
+      background: #e6f6f4;
+    }
+
+    .courage-meter {
+      width: 240px;
+      height: 24px;
+      background: #e9ecef;
+      border-radius: 15px;
+      border: 2px solid #adb5bd;
+      overflow: hidden;
+      margin: 8px auto;
+    }
+    .courage-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f4a261, #2a9d8f);
+      transition: width 0.35s ease;
+    }
+
+    .choice-grid {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 0 16px;
+    }
+    .choice-btn {
+      background: white;
+      border: 3px solid #d6ccc2;
+      border-radius: 18px;
+      padding: 12px 16px;
+      width: 220px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.08);
+      text-align: center;
+    }
+    .choice-btn:hover { transform: translateY(-5px); border-color: var(--accent-blue); }
+    .choice-btn.correct { border-color: var(--accent-green); background: #e6f6f4; }
+    .choice-btn.wrong { border-color: var(--accent-amber); background: #fff3e6; }
+
+    .story-footer {
+      background: white;
+      padding: 14px 22px;
+      border-top: 2px solid #f0ebe1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .narration-text {
+      font-size: 1.12rem;
+      line-height: 1.55;
+      font-weight: 600;
+      color: var(--ink-dark);
+      min-height: 3.4rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .task-badge {
+      display: inline-block;
+      background: #fff3cd;
+      color: #856404;
+      border: 1px solid #ffeeba;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin: 0 auto;
+    }
+
+    .nav-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    .btn {
+      padding: 9px 20px;
+      border-radius: 25px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-prev { background: #e9ecef; color: #495057; }
+    .btn-prev:hover:not(:disabled) { background: #dee2e6; }
+    .btn-prev:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-audio { background: #edf2f4; color: var(--accent-blue); border: 2px solid var(--accent-blue); }
+    .btn-audio:hover { background: var(--accent-blue); color: white; }
+
+    .btn-next {
+      background: var(--accent-green);
+      color: white;
+      box-shadow: 0 4px 12px rgba(42, 157, 143, 0.35);
+    }
+    .btn-next:hover:not(:disabled) { background: #21867a; transform: translateY(-2px); }
+    .btn-next:disabled {
+      background: #adb5bd;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .badge-award {
+      background: linear-gradient(135deg, #ffd166, #f4a261);
+      color: #5c3a00;
+      padding: 14px 24px;
+      border-radius: 20px;
+      border: 4px solid white;
+      box-shadow: 0 10px 25px rgba(244, 162, 97, 0.4);
+      font-weight: 900;
+      font-size: 1.15rem;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="timeline-header">
+    <div class="book-title">🍯 《破掉的蜂蜜罐是誰弄的？》</div>
+    <div class="timeline-dots" id="timelineDots">
+      <div class="dot active" data-step="0">1</div>
+      <div class="dot" data-step="1">2</div>
+      <div class="dot" data-step="2">3</div>
+      <div class="dot" data-step="3">4</div>
+      <div class="dot" data-step="4">5</div>
+      <div class="dot" data-step="5">6</div>
+    </div>
+  </div>
+
+  <div class="book-viewport">
+    <div class="book-frame">
+
+      <!-- 第 1 頁 -->
+      <div class="page current" id="page-0">
+        <div class="stage bg-p1">
+          <div class="puppet clickable floating" onclick="p1TapBear()">
+            <div class="puppet-card">
+              <div class="emoji-xl">🐻</div>
+            </div>
+            <span class="puppet-name">貪吃的小熊布朗（點我！）</span>
+          </div>
+          <div class="puppet clickable" onclick="p1TapJar()">
+            <div class="puppet-card">
+              <div class="emoji-xl">🍯✨</div>
+            </div>
+            <span class="puppet-name">媽媽剛採的金色蜂蜜罐</span>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-0">✨ 互動任務：點一點小熊布朗或金色蜂蜜罐，看看發生了什麼事！</div>
+          <div class="narration-text" id="text-0">餐桌上放著一罐香噴噴的金色蜂蜜！媽媽出門前特別叮嚀小熊布朗：「要等晚餐後才可以吃喔！」</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" disabled>⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-0" disabled onclick="goToPage(1)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 2 頁 -->
+      <div class="page hidden-next" id="page-1">
+        <div class="stage bg-p2">
+          <div class="puppet clickable" onclick="p2BreakJar()">
+            <div class="puppet-card">
+              <div class="emoji-xl" id="jar-icon">🍯</div>
+            </div>
+            <span class="puppet-name" id="jar-label">點我偷拿蜂蜜罐！</span>
+          </div>
+          <div class="puppet" id="p2-bear">
+            <div class="puppet-card">
+              <div class="emoji-lg" id="p2-bear-icon">🐻😋</div>
+            </div>
+            <span class="puppet-name">小熊布朗</span>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-1">💥 互動任務：點擊蜂蜜罐，看看布朗忍不住伸手拿時發生了什麼意外！</div>
+          <div class="narration-text" id="text-1">可是蜂蜜實在太香了！布朗踮起腳尖，想先偷舔一口，沒想到手一滑……</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(0)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-1" disabled onclick="goToPage(2)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 3 頁 -->
+      <div class="page hidden-next" id="page-2">
+        <div class="stage bg-p3" style="flex-direction: column; gap: 14px;">
+          <div style="font-weight: 800; color: #3a5a40; font-size: 1.05rem;">
+            🔍 熊媽媽回來問：「破掉的蜂蜜罐是誰弄的？」點擊 3 個線索查真相！
+          </div>
+          <div class="clue-grid">
+            <div class="clue-card" id="clue-1" onclick="inspectClue(1)">
+              <div class="emoji-lg">🐾🍯</div>
+              <div style="font-weight: 800; margin: 6px 0;">線索一：黏黏的腳印</div>
+              <div style="font-size: 0.85rem; color: #666;" id="clue-desc-1">點擊放大鏡檢查</div>
+            </div>
+            <div class="clue-card" id="clue-2" onclick="inspectClue(2)">
+              <div class="emoji-lg">🐱💤</div>
+              <div style="font-weight: 800; margin: 6px 0;">線索二：小花貓咪咪</div>
+              <div style="font-size: 0.85rem; color: #666;" id="clue-desc-2">點擊放大鏡檢查</div>
+            </div>
+            <div class="clue-card" id="clue-3" onclick="inspectClue(3)">
+              <div class="emoji-lg">🐻💦</div>
+              <div style="font-weight: 800; margin: 6px 0;">線索三：嘴角的蜂蜜</div>
+              <div style="font-size: 0.85rem; color: #666;" id="clue-desc-3">點擊放大鏡檢查</div>
+            </div>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-2">🔎 偵探任務：點開全部 3 張線索卡，看看說謊能不能藏得住秘密！</div>
+          <div class="narration-text" id="text-2">布朗好害怕被罵，差點想說是小花貓弄破的！快點開三個線索，看看如果說謊會發生什麼事？</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(1)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-2" disabled onclick="goToPage(3)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 4 頁 -->
+      <div class="page hidden-next" id="page-3">
+        <div class="stage bg-p4">
+          <div class="puppet">
+            <div class="puppet-card">
+              <div class="emoji-xl" id="p4-bear-icon">🐻💓</div>
+            </div>
+            <span class="puppet-name">心跳砰砰跳的布朗</span>
+          </div>
+          <div class="puppet clickable floating" onclick="boostCourage()">
+            <div class="puppet-card" style="padding: 16px 24px;">
+              <div class="emoji-lg">🦁✨</div>
+              <div style="font-weight: 800; margin-top: 6px; color: #b5838d;">點我收集勇氣能量！</div>
+              <div class="courage-meter">
+                <div class="courage-fill" id="courage-fill"></div>
+              </div>
+              <div style="font-size: 0.85rem; font-weight: 700;">勇氣值：<span id="courage-pct">0</span>%</div>
+            </div>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-3">💪 勇氣任務：連續點擊「勇氣小獅子」3 次，幫布朗把勇氣充滿 100%！</div>
+          <div class="narration-text" id="text-3">布朗心想：「如果說謊，心裡會一直不安，還會害小花貓被誤會！」讓我們幫布朗加油，給他誠實認錯的勇氣！</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(2)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-3" disabled onclick="goToPage(4)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 5 頁 -->
+      <div class="page hidden-next" id="page-4">
+        <div class="stage bg-p5" style="flex-direction: column; gap: 12px;">
+          <div style="display: flex; align-items: center; gap: 14px;">
+            <span class="emoji-md">🐻</span>
+            <span style="background: white; padding: 8px 14px; border-radius: 14px; font-weight: 700; font-size: 0.95rem;">
+              「媽媽站在面前了，我要怎麼開口才是最負責任的做法？」
+            </span>
+            <span class="emoji-md">🧸</span>
+          </div>
+          <div class="choice-grid">
+            <div class="choice-btn" id="opt-a" onclick="chooseOption('A')">
+              <div class="emoji-md">🤥👉🐱</div>
+              <div style="font-weight: 800; margin: 6px 0;">推給小花貓</div>
+              <div style="font-size: 0.85rem; color: #666;">「是咪咪跳上桌子弄破的！」</div>
+            </div>
+            <div class="choice-btn" id="opt-b" onclick="chooseOption('B')">
+              <div class="emoji-md">🙇‍♂️🧹</div>
+              <div style="font-weight: 800; margin: 6px 0;">誠實道歉並一起收拾</div>
+              <div style="font-size: 0.85rem; color: #666;">「對不起是我偷拿打破的，我來幫忙擦乾淨」</div>
+            </div>
+            <div class="choice-btn" id="opt-c" onclick="chooseOption('C')">
+              <div class="emoji-md">🙈🛋️</div>
+              <div style="font-weight: 800; margin: 6px 0;">假裝不知道</div>
+              <div style="font-size: 0.85rem; color: #666;">「我剛剛都在房間睡覺沒看到」</div>
+            </div>
+          </div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-4">🤔 誠實考驗：幫布朗選出最勇敢、最誠實的回答！</div>
+          <div class="narration-text" id="text-4">布朗深吸一口氣，走到了熊媽媽面前。如果你是布朗，你會怎麼說呢？</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(3)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" id="next-4" disabled onclick="goToPage(5)">翻下一頁 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 6 頁 -->
+      <div class="page hidden-next" id="page-5">
+        <div class="stage bg-p6" style="flex-direction: column; gap: 10px;">
+          <div style="display: flex; gap: 20px; align-items: center;">
+            <div class="puppet floating">
+              <div class="puppet-card"><div class="emoji-lg">🧸🤗</div></div>
+            </div>
+            <div class="puppet">
+              <div class="puppet-card"><div class="emoji-xl">✨🧹✨</div></div>
+            </div>
+            <div class="puppet floating">
+              <div class="puppet-card"><div class="emoji-lg">🐻💖</div></div>
+            </div>
+          </div>
+          <div class="badge-award">🏅 恭喜獲得「誠實勇敢小熊」品格徽章！</div>
+        </div>
+        <div class="story-footer">
+          <div class="task-badge" id="task-5">🎉 閱讀完成！誠實認錯比不犯錯更需要勇氣！</div>
+          <div class="narration-text" id="text-5">熊媽媽抱抱布朗說：「謝謝你願意說實話，這比蜂蜜還要珍貴！」母子倆一起把地板擦得亮晶晶。做錯事勇敢承認，就能得到原諒與信任喔！</div>
+          <div class="nav-bar">
+            <button class="btn btn-prev" onclick="goToPage(4)">⬅ 上一頁</button>
+            <button class="btn btn-audio" onclick="replayVoice()">🔊 再聽一次</button>
+            <button class="btn btn-next" onclick="restartBook()">🔄 再讀一次故事</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    let currentPage = 0;
+    const totalPages = 6;
+    const pageScripts = [
+      "餐桌上放著一罐香噴噴的金色蜂蜜！媽媽出門前特別叮嚀小熊布朗：要等晚餐後才可以吃喔！點一點小熊布朗或蜂蜜罐吧！",
+      "可是蜂蜜實在太香了！布朗踮起腳尖，想先偷舔一口，沒想到手一滑……快點擊蜂蜜罐看看發生了什麼意外！",
+      "布朗好害怕被罵，差點想說是小花貓弄破的！快點開三個偵探線索，看看說謊能不能藏得住秘密？",
+      "布朗心想：如果說謊，心裡會一直不安，還會害小花貓被誤會！連續點擊勇氣小獅子三次，幫布朗充滿勇氣吧！",
+      "布朗深吸一口氣，走到了熊媽媽面前。如果你是布朗，你會怎麼說呢？請點選一張卡片！",
+      "熊媽媽抱抱布朗說：謝謝你願意說實話，這比蜂蜜還要珍貴！恭喜你獲得誠實勇敢小熊品格徽章！"
+    ];
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playTone(freq, type, duration, delay = 0) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+      gain.gain.setValueAtTime(0.18, audioCtx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime + delay);
+      osc.stop(audioCtx.currentTime + delay + duration);
+    }
+
+    function sfxPageFlip() {
+      playTone(220, 'triangle', 0.15, 0);
+      playTone(330, 'triangle', 0.18, 0.08);
+    }
+
+    function sfxSuccess() {
+      playTone(523.25, 'sine', 0.18, 0);
+      playTone(659.25, 'sine', 0.18, 0.12);
+      playTone(783.99, 'sine', 0.35, 0.24);
+    }
+
+    function sfxShatter() {
+      playTone(880, 'sawtooth', 0.08, 0);
+      playTone(620, 'square', 0.1, 0.05);
+      playTone(320, 'sawtooth', 0.2, 0.1);
+    }
+
+    function speak(text) {
+      document.getElementById(`text-${currentPage}`).innerText = text;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'zh-TW';
+        utter.rate = 0.95;
+        utter.pitch = 1.05;
+        window.speechSynthesis.speak(utter);
+      }
+    }
+
+    function replayVoice() {
+      speak(document.getElementById(`text-${currentPage}`).innerText);
+    }
+
+    function goToPage(targetIndex) {
+      if (targetIndex < 0 || targetIndex >= totalPages) return;
+      sfxPageFlip();
+
+      for (let i = 0; i < totalPages; i++) {
+        const pageEl = document.getElementById(`page-${i}`);
+        pageEl.classList.remove('current', 'flipped', 'hidden-next');
+        if (i < targetIndex) {
+          pageEl.classList.add('flipped');
+        } else if (i === targetIndex) {
+          pageEl.classList.add('current');
+        } else {
+          pageEl.classList.add('hidden-next');
+        }
+      }
+
+      const dots = document.querySelectorAll('.dot');
+      dots.forEach((dot, idx) => {
+        dot.classList.remove('active', 'done');
+        if (idx < targetIndex) dot.classList.add('done');
+        if (idx === targetIndex) dot.classList.add('active');
+      });
+
+      currentPage = targetIndex;
+      if (currentPage === 5) sfxSuccess();
+      speak(pageScripts[currentPage]);
+    }
+
+    function unlockNext(pageIdx) {
+      const btn = document.getElementById(`next-${pageIdx}`);
+      if (btn && btn.disabled) {
+        btn.disabled = false;
+        sfxSuccess();
+      }
+    }
+
+    // 第 1 頁互動
+    function p1TapBear() {
+      speak("布朗吞了吞口水說：「哇，這罐蜂蜜看起來好甜喔，可是媽媽說晚餐後才能吃……」現在可以翻下一頁囉！");
+      unlockNext(0);
+    }
+    function p1TapJar() {
+      speak("這是一罐剛採收的百花蜂蜜，裝在玻璃罐子裡閃閃發亮！點一點小熊布朗繼續故事吧！");
+      unlockNext(0);
+    }
+
+    // 第 2 頁互動
+    let p2Broken = false;
+    function p2BreakJar() {
+      if (!p2Broken) {
+        p2Broken = true;
+        sfxShatter();
+        document.getElementById('jar-icon').innerText = "💥🍯💦";
+        document.getElementById('jar-label').innerText = "摔破的蜂蜜罐！";
+        document.getElementById('p2-bear-icon').innerText = "🐻😱";
+        document.getElementById('p2-bear').classList.add('shaking');
+        document.getElementById('task-1').innerText = "✅ 糟糕！蜂蜜罐破掉了，快翻下一頁看看布朗怎麼辦！";
+        speak("匡啷！玻璃蜂蜜罐掉在地上摔破了，金色的蜂蜜流得滿地都是！布朗嚇得心臟砰砰跳！");
+        unlockNext(1);
+      }
+    }
+
+    // 第 3 頁互動：檢查線索
+    const checkedClues = new Set();
+    function inspectClue(num) {
+      checkedClues.add(num);
+      document.getElementById(`clue-${num}`).classList.add('checked');
+      playTone(500 + num * 80, 'sine', 0.15);
+
+      if (num === 1) {
+        document.getElementById('clue-desc-1').innerText = "地板上有大大的小熊腳印！";
+        speak("線索一：地板上的蜂蜜印子是小熊大大的腳掌印，不是小花貓的小梅花印喔！");
+      } else if (num === 2) {
+        document.getElementById('clue-desc-2').innerText = "咪咪整個下午都在陽台睡覺！";
+        speak("線索二：小花貓咪咪整個下午都在陽光下睡午覺，根本沒進過廚房！");
+      } else if (num === 3) {
+        document.getElementById('clue-desc-3').innerText = "布朗的毛和嘴角還沾著蜂蜜！";
+        speak("線索三：布朗自己的鼻頭和嘴角還沾著一滴黃黃的蜂蜜呢！說謊馬上就會被發現！");
+      }
+
+      if (checkedClues.size === 3) {
+        document.getElementById('task-2').innerText = "✅ 真相大白！說謊只會讓事情變糟，請翻下一頁";
+        unlockNext(2);
+      }
+    }
+
+    // 第 4 頁互動：收集勇氣
+    let courageSteps = 0;
+    function boostCourage() {
+      if (courageSteps >= 3) return;
+      courageSteps++;
+      const pct = courageSteps === 3 ? 100 : courageSteps * 33;
+      document.getElementById('courage-fill').style.width = pct + "%";
+      document.getElementById('courage-pct').innerText = pct;
+      playTone(400 + courageSteps * 120, 'triangle', 0.2);
+
+      if (courageSteps === 1) {
+        speak("勇氣值 33%！布朗握緊小拳頭，決定不推卸責任！再點兩次！");
+      } else if (courageSteps === 2) {
+        speak("勇氣值 66%！布朗抬起頭，準備好向媽媽說出實話了！再點最後一次！");
+      } else if (courageSteps === 3) {
+        document.getElementById('p4-bear-icon').innerText = "🐻💪";
+        document.getElementById('task-3').innerText = "✅ 勇氣充滿 100%！快翻下一頁向媽媽坦白吧！";
+        speak("勇氣值 100%！布朗充滿了誠實的勇氣，現在就翻下一頁去見熊媽媽吧！");
+        unlockNext(3);
+      }
+    }
+
+    // 第 5 頁互動：誠實選擇題
+    function chooseOption(opt) {
+      ['opt-a', 'opt-b', 'opt-c'].forEach(id => {
+        document.getElementById(id).classList.remove('correct', 'wrong');
+      });
+
+      if (opt === 'B') {
+        document.getElementById('opt-b').classList.add('correct');
+        document.getElementById('task-4').innerText = "✅ 答對了！勇敢承認並負責收拾最棒！";
+        speak("答對了！布朗低頭誠實地說：「媽媽對不起，是我忍不住偷拿才打破的，我來幫忙擦乾淨！」這就是負責任的好表現！");
+        unlockNext(4);
+      } else if (opt === 'A') {
+        document.getElementById('opt-a').classList.add('wrong');
+        playTone(180, 'triangle', 0.25);
+        speak("哎呀，把錯推給無辜的小花貓，不僅不誠實，還會傷害好朋友喔！再選選看別的方法吧！");
+      } else if (opt === 'C') {
+        document.getElementById('opt-c').classList.add('wrong');
+        playTone(180, 'triangle', 0.25);
+        speak("假裝不知道也是不誠實的一種喔！而且地上的碎玻璃很危險，必須趕快告訴大人處理！");
+      }
+    }
+
+    // 重新開始
+    function restartBook() {
+      p2Broken = false;
+      checkedClues.clear();
+      courageSteps = 0;
+      document.getElementById('jar-icon').innerText = "🍯";
+      document.getElementById('jar-label').innerText = "點我偷拿蜂蜜罐！";
+      document.getElementById('p2-bear-icon').innerText = "🐻😋";
+      document.getElementById('p2-bear').classList.remove('shaking');
+      [1, 2, 3].forEach(n => {
+        document.getElementById(`clue-${n}`).classList.remove('checked');
+        document.getElementById(`clue-desc-${n}`).innerText = "點擊放大鏡檢查";
+      });
+      document.getElementById('courage-fill').style.width = "0%";
+      document.getElementById('courage-pct').innerText = "0";
+      document.getElementById('p4-bear-icon').innerText = "🐻💓";
+      ['opt-a', 'opt-b', 'opt-c'].forEach(id => document.getElementById(id).classList.remove('correct', 'wrong'));
+      for (let i = 0; i < 5; i++) {
+        document.getElementById(`next-${i}`).disabled = true;
+      }
+      goToPage(0);
+    }
+
+    window.addEventListener('load', () => {
+      document.body.addEventListener('click', function initAudio() {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        document.body.removeEventListener('click', initAudio);
+      }, { once: true });
+    });
+  </script>
+</body>
+</html>
