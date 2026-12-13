@@ -5,4 +5,4 @@
 🌐 [**故事屋網站首頁**](https://hychou33server.github.io/storybook-for-kid/)
 
 ### 📚 故事目錄
-* [🐻 Bear and Rat（熊與老鼠）](https://github.ioBear_and_rat.html)
+* [🐻 Bear and Rat（熊與老鼠）](https://hychou33server.github.io/storybook-for-kid/Bear_and_rat.html)
