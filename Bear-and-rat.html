@@ -12,8 +12,10 @@
       --accent-brown: #8c5a3c;
       --shadow-paper: 0 8px 20px rgba(0,0,0,0.12);
     }
+    * { box-sizing: border-box; user-select: none; }
     body {
       margin: 0;
+      padding: 12px;
       font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
       background-color: var(--bg-forest);
       display: flex;
@@ -24,7 +26,7 @@
       color: #333;
     }
     .player-container {
-      width: 90%;
+      width: 100%;
       max-width: 800px;
       background: var(--paper-cream);
       border-radius: 16px;
@@ -34,20 +36,18 @@
     }
     .stage {
       position: relative;
-      height: 380px;
+      min-height: 380px;
       background: linear-gradient(180deg, #cce3de 0%, #eaf4f4 60%, #a4c3b2 60%, #6b9080 100%);
       overflow: hidden;
       display: flex;
       justify-content: space-around;
       align-items: flex-end;
-      padding-bottom: 30px;
+      padding: 24px 16px 30px 16px;
     }
-    /* 紙偶風格物件 */
     .puppet {
       cursor: pointer;
       transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
       filter: drop-shadow(3px 5px 4px rgba(0,0,0,0.25));
-      user-select: none;
       text-align: center;
     }
     .puppet:hover {
@@ -58,7 +58,7 @@
     }
     @keyframes jump {
       0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-25px) scale(1.1); }
+      50% { transform: translateY(-20px) scale(1.08); }
     }
     .character-box {
       background: #fff;
@@ -71,30 +71,33 @@
     .dormouse-emoji { font-size: 48px; line-height: 1; }
     .item-prop {
       position: absolute;
-      top: 40px;
+      top: 32px;
       background: #fff;
       padding: 10px 15px;
       border-radius: 12px;
       border: 2px solid #e0d7c6;
       box-shadow: 2px 4px 8px rgba(0,0,0,0.15);
     }
-    #small-berry { left: 18%; font-size: 28px; }
-    #big-mushroom { right: 18%; font-size: 68px; }
+    #small-berry { left: 16%; font-size: 32px; }
+    #big-mushroom { right: 16%; font-size: 64px; }
     .label-tag {
       display: block;
       font-size: 13px;
       font-weight: bold;
-      margin-top: 4px;
+      margin-top: 6px;
       color: var(--accent-brown);
+      background: rgba(255,255,255,0.88);
+      padding: 2px 8px;
+      border-radius: 8px;
     }
     .narration-bar {
-      padding: 24px;
+      padding: 20px;
       text-align: center;
       background: #fff;
       border-top: 2px solid #eee;
     }
     .subtitle {
-      font-size: 1.25rem;
+      font-size: 1.2rem;
       font-weight: 600;
       margin-bottom: 16px;
       min-height: 3.2rem;
@@ -114,6 +117,7 @@
       padding: 10px 20px;
       border-radius: 25px;
       font-size: 1rem;
+      font-weight: bold;
       cursor: pointer;
       transition: background 0.2s;
     }
@@ -121,115 +125,43 @@
     button.secondary { background: var(--accent-brown); }
     button.secondary:hover { background: #6e452d; }
 
-    /* === 手機與平板自動縮放優化 (RWD 通用補丁) === */
-@media (max-width: 768px) {
-  /* 1. 縮小頂部進度列與文字 */
-  .timeline-header, .hud-top {
-    padding: 6px 12px;
-    top: 8px;
-    left: 10px;
-    right: 10px;
-  }
-  .book-title, .hud-badge {
-    font-size: 0.85rem;
-    padding: 6px 12px;
-  }
-  .dot {
-    width: 22px;
-    height: 22px;
-    font-size: 0.75rem;
-  }
-
-  /* 2. 調整舞台空間，避免被底部對話框遮住 */
-  .book-viewport {
-    height: 82vh;
-  }
-  .stage, .scene {
-    padding: 10px 8px 135px 8px !important;
-    flex-wrap: wrap !important;
-    gap: 10px !important;
-    align-content: center;
-  }
-
-  /* 3. 自動等比例縮小所有角色與紙偶圖示 */
-  .emoji-xl, .actor-sprite {
-    font-size: clamp(3.2rem, 13vw, 4.5rem) !important;
-  }
-  .emoji-lg {
-    font-size: clamp(2.4rem, 10vw, 3.4rem) !important;
-  }
-  .emoji-md {
-    font-size: clamp(1.8rem, 8vw, 2.5rem) !important;
-  }
-  .puppet, .actor {
-    margin-left: 0 !important;
-    margin-right: 0 !important;
-  }
-  .puppet-card {
-    padding: 8px 12px !important;
-    border-radius: 16px !important;
-  }
-  .puppet-name, .actor-tag {
-    font-size: 0.78rem !important;
-    padding: 2px 8px !important;
-  }
-
-  /* 4. 選擇題與互動卡片改為緊湊網格，避免上下堆疊溢出 */
-  .choice-grid, .task-cards-row, .hero-choices, .focus-card-row, .class-map, .sort-row {
-    gap: 8px !important;
-    padding: 0 6px !important;
-  }
-  .choice-btn, .action-card, .hero-card, .strategy-card, .corner-card, .bin-box {
-    width: 46% !important;
-    min-width: 135px;
-    padding: 10px 8px !important;
-    font-size: 0.82rem !important;
-  }
-
-  /* 5. 特殊互動區（餐盤、牙齒、水壩、沙漏）自適應縮小 */
-  .rainbow-plate, .dam-arena, .castle-arena, .palm-arena {
-    padding: 10px !important;
-    width: 96% !important;
-    height: auto !important;
-  }
-  .color-slot {
-    width: 56px !important;
-    height: 56px !important;
-    font-size: 0.65rem !important;
-  }
-  .teeth-grid {
-    gap: 8px !important;
-  }
-  .tooth-unit {
-    padding: 8px 12px !important;
-  }
-  .log-slot {
-    width: 54px !important;
-    height: 54px !important;
-    font-size: 0.68rem !important;
-  }
-
-  /* 6. 精簡底部字幕框與按鈕高度，留出更多畫面給角色 */
-  .story-footer, .subtitle-dock {
-    padding: 10px 14px !important;
-    bottom: 8px !important;
-    gap: 6px !important;
-  }
-  .task-badge, .mission-banner {
-    font-size: 0.78rem !important;
-    padding: 3px 10px !important;
-  }
-  .narration-text, .dialogue-line {
-    font-size: 0.95rem !important;
-    min-height: 2.6rem !important;
-    line-height: 1.4 !important;
-  }
-  .btn, .btn-pill {
-    padding: 8px 14px !important;
-    font-size: 0.85rem !important;
-  }
-}
-
+    /* === 手機小螢幕專屬網格佈局：徹底解決絕對定位重疊問題 === */
+    @media (max-width: 640px) {
+      body { padding: 8px; }
+      .stage {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto auto;
+        gap: 14px 10px;
+        align-items: center;
+        justify-items: center;
+        min-height: auto;
+        padding: 18px 10px 20px 10px;
+      }
+      /* 取消絕對定位，讓四個互動物件整齊排成 2x2 網格 */
+      .item-prop {
+        position: static !important;
+        left: auto !important;
+        right: auto !important;
+        top: auto !important;
+        width: 100%;
+        max-width: 155px;
+        padding: 8px 6px;
+      }
+      .puppet {
+        width: 100%;
+        max-width: 165px;
+      }
+      #small-berry { font-size: 28px; }
+      #big-mushroom { font-size: 46px; }
+      .bear-emoji { font-size: 56px; }
+      .dormouse-emoji { font-size: 38px; }
+      .character-box { padding: 10px 14px; }
+      .label-tag { font-size: 12px; }
+      .narration-bar { padding: 14px 12px; }
+      .subtitle { font-size: 1.02rem; min-height: 3rem; margin-bottom: 12px; }
+      button { width: 100%; padding: 10px 14px; font-size: 0.95rem; }
+    }
   </style>
 </head>
 <body>
@@ -299,7 +231,7 @@
   function animateElement(id) {
     const el = document.getElementById(id);
     el.classList.remove('bounce');
-    void el.offsetWidth; // 觸發重繪
+    void el.offsetWidth;
     el.classList.add('bounce');
   }
 
@@ -325,7 +257,6 @@
     animateElement(target === 'berry' ? 'small-berry' : target === 'mushroom' ? 'big-mushroom' : target);
 
     if (gameMode) {
-      // 遵循 Papermorph 兒童互動原則：「永遠不說孩子錯」，溫柔引導
       if (target === 'berry') {
         speak("答對了！這顆小小的野莓正是大熊歐奇的最愛！");
         gameMode = false;
@@ -339,7 +270,6 @@
       return;
     }
 
-    // 自由探索模式
     const responses = {
       bear: "大熊歐奇：我最喜歡小巧玲瓏的東西了！",
       dormouse: "小睡鼠吉賽亞：我最喜歡大大的東西了！",
