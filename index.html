@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>兒童繪本故事屋 | Storybook for Kid</title>
+  <!-- 載入輕量計數器腳本 -->
+  <script defer src="https://events.vercount.one/js"></script>
   <style>
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
@@ -13,6 +15,18 @@
       padding: 40px 20px;
       display: flex;
       justify-content: center;
+      position: relative;
+    }
+    /* 左上角極簡純數字計數器樣式 */
+    .visitor-counter {
+      position: fixed;
+      top: 12px;
+      left: 16px;
+      font-size: 0.75rem;
+      color: #a8a29e;
+      letter-spacing: 0.5px;
+      user-select: none;
+      z-index: 10;
     }
     .container {
       max-width: 600px;
@@ -71,6 +85,11 @@
   </style>
 </head>
 <body>
+  <!-- 左上角純數字計數器 -->
+  <div class="visitor-counter">
+    <span id="vercount_value_site_pv"></span>
+  </div>
+
   <div class="container">
     <header>
       <h1>📖 兒童繪本故事屋</h1>
