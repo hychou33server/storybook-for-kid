@@ -390,6 +390,116 @@
       margin-top: 16px;
       animation: bobbing 1.8s infinite;
     }
+
+    /* === 手機與平板自動縮放優化 (RWD 通用補丁) === */
+@media (max-width: 768px) {
+  /* 1. 縮小頂部進度列與文字 */
+  .timeline-header, .hud-top {
+    padding: 6px 12px;
+    top: 8px;
+    left: 10px;
+    right: 10px;
+  }
+  .book-title, .hud-badge {
+    font-size: 0.85rem;
+    padding: 6px 12px;
+  }
+  .dot {
+    width: 22px;
+    height: 22px;
+    font-size: 0.75rem;
+  }
+
+  /* 2. 調整舞台空間，避免被底部對話框遮住 */
+  .book-viewport {
+    height: 82vh;
+  }
+  .stage, .scene {
+    padding: 10px 8px 135px 8px !important;
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+    align-content: center;
+  }
+
+  /* 3. 自動等比例縮小所有角色與紙偶圖示 */
+  .emoji-xl, .actor-sprite {
+    font-size: clamp(3.2rem, 13vw, 4.5rem) !important;
+  }
+  .emoji-lg {
+    font-size: clamp(2.4rem, 10vw, 3.4rem) !important;
+  }
+  .emoji-md {
+    font-size: clamp(1.8rem, 8vw, 2.5rem) !important;
+  }
+  .puppet, .actor {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+  .puppet-card {
+    padding: 8px 12px !important;
+    border-radius: 16px !important;
+  }
+  .puppet-name, .actor-tag {
+    font-size: 0.78rem !important;
+    padding: 2px 8px !important;
+  }
+
+  /* 4. 選擇題與互動卡片改為緊湊網格，避免上下堆疊溢出 */
+  .choice-grid, .task-cards-row, .hero-choices, .focus-card-row, .class-map, .sort-row {
+    gap: 8px !important;
+    padding: 0 6px !important;
+  }
+  .choice-btn, .action-card, .hero-card, .strategy-card, .corner-card, .bin-box {
+    width: 46% !important;
+    min-width: 135px;
+    padding: 10px 8px !important;
+    font-size: 0.82rem !important;
+  }
+
+  /* 5. 特殊互動區（餐盤、牙齒、水壩、沙漏）自適應縮小 */
+  .rainbow-plate, .dam-arena, .castle-arena, .palm-arena {
+    padding: 10px !important;
+    width: 96% !important;
+    height: auto !important;
+  }
+  .color-slot {
+    width: 56px !important;
+    height: 56px !important;
+    font-size: 0.65rem !important;
+  }
+  .teeth-grid {
+    gap: 8px !important;
+  }
+  .tooth-unit {
+    padding: 8px 12px !important;
+  }
+  .log-slot {
+    width: 54px !important;
+    height: 54px !important;
+    font-size: 0.68rem !important;
+  }
+
+  /* 6. 精簡底部字幕框與按鈕高度，留出更多畫面給角色 */
+  .story-footer, .subtitle-dock {
+    padding: 10px 14px !important;
+    bottom: 8px !important;
+    gap: 6px !important;
+  }
+  .task-badge, .mission-banner {
+    font-size: 0.78rem !important;
+    padding: 3px 10px !important;
+  }
+  .narration-text, .dialogue-line {
+    font-size: 0.95rem !important;
+    min-height: 2.6rem !important;
+    line-height: 1.4 !important;
+  }
+  .btn, .btn-pill {
+    padding: 8px 14px !important;
+    font-size: 0.85rem !important;
+  }
+}
+
   </style>
 </head>
 <body>
