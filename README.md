@@ -9,4 +9,9 @@
 * [🐉 Dragon Archie（噴火龍阿奇的滅火器）](https://hychou33server.github.io/storybook-for-kid/dragon-archie.html)
 * [🍯 Broken Honey Jar（破掉的蜂蜜罐是誰弄的）](https://hychou33server.github.io/storybook-for-kid/broken-honey-jar.html)
 * [🐰 Bunny Supermarket（小兔子逛大超市）](https://hychou33server.github.io/storybook-for-kid/bunny-supermarket.html)
+* [🚂 Only One Train (只有一輛小火車)](https://hychou33server.github.io/storybook-for-kid/only-one-train.html)
+* [🦔 Hedgehog Shield (小刺蝟的隱形防護罩)](https://hychou33server.github.io/storybook-for-kid/hedgehog-shield.html)
+* [🐧 Penguin Bobo (小企鵝波波的第一百次滑倒)](https://hychou33server.github.io/storybook-for-kid/penguin-bobo.html)
+* [🧸 Toy Kingdom Escape (玩具王國的深夜大逃亡)](https://hychou33server.github.io/storybook-for-kid/toy-kingdom-escape.html)
+* [✨ Magic Three Phrases (森林裡的魔法三句話)](https://hychou33server.github.io/storybook-for-kid/magic-three-phrases.html)
 
