@@ -14,4 +14,8 @@
 * [🐧 Penguin Bobo (小企鵝波波的第一百次滑倒)](https://hychou33server.github.io/storybook-for-kid/penguin-bobo.html)
 * [🧸 Toy Kingdom Escape (玩具王國的深夜大逃亡)](https://hychou33server.github.io/storybook-for-kid/toy-kingdom-escape.html)
 * [✨ Magic Three Phrases (森林裡的魔法三句話)](https://hychou33server.github.io/storybook-for-kid/magic-three-phrases.html)
-
+* [⏳ Magic Hourglass（慢吞吞樹懶的魔法沙漏）](https://hychou33server.github.io/storybook-for-kid/magic-hourglass.html)
+* [🦷 Tooth Castle Germs（牙齒城堡的細菌大作戰）](https://hychou33server.github.io/storybook-for-kid/tooth-castle-germs.html)
+* [🌈 Rainbow Plate（彩虹餐盤的五色超人）](https://hychou33server.github.io/storybook-for-kid/rainbow-plate.html)
+* [🦫 Beaver Dam Project（小海狸的水壩大工程）](https://hychou33server.github.io/storybook-for-kid/beaver-dam-project.html)
+* [🦘 Joey First School Day（小袋鼠的第一天上學記）](https://hychou33server.github.io/storybook-for-kid/joey-first-school-day.html)
