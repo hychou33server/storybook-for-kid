@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>小海狸的水壩大工程 — 沉浸式全螢幕互動繪本</title>
+  <style>
+    :root {
+      --bg-river: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 58%, #38bdf8 58%, #0284c7 100%);
+      --bg-distract: linear-gradient(180deg, #fef08a 0%, #fde047 58%, #86efac 58%, #22c55e 100%);
+      --bg-focus: linear-gradient(180deg, #1e293b 0%, #334155 58%, #0369a1 58%, #0c4a6e 100%);
+      --bg-rain: linear-gradient(180deg, #475569 0%, #64748b 58%, #1d4ed8 58%, #1e3a8a 100%);
+      --bg-rainbow: linear-gradient(180deg, #a7f3d0 0%, #6ee7b7 58%, #38bdf8 58%, #0ea5e9 100%);
+      --glass-panel: rgba(255, 255, 255, 0.92);
+      --accent-amber: #d97706;
+      --accent-green: #10b981;
+      --accent-blue: #0284c7;
+      --ink: #1e293b;
+    }
+
+    * { box-sizing: border-box; user-select: none; }
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+      color: var(--ink);
+      background: #0f172a;
+    }
+
+    .cinema-stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      transition: background 1s ease;
+    }
+
+    .water-layer {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 42%;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .wave-ripple {
+      position: absolute;
+      width: 140px;
+      height: 16px;
+      border-radius: 50%;
+      border-top: 4px solid rgba(255,255,255,0.45);
+      animation: driftWave 7s linear infinite;
+    }
+    .w1 { top: 18%; left: -15%; animation-duration: 9s; }
+    .w2 { top: 45%; left: -25%; animation-duration: 12s; animation-delay: 2s; }
+    .w3 { top: 70%; left: -10%; animation-duration: 8s; animation-delay: 4s; }
+
+    @keyframes driftWave {
+      0% { transform: translateX(0); opacity: 0; }
+      20% { opacity: 0.7; }
+      80% { opacity: 0.7; }
+      100% { transform: translateX(125vw); opacity: 0; }
+    }
+
+    .hud-top {
+      position: absolute;
+      top: 16px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 50;
+      pointer-events: none;
+    }
+
+    .hud-badge {
+      pointer-events: auto;
+      background: var(--glass-panel);
+      backdrop-filter: blur(8px);
+      padding: 8px 18px;
+      border-radius: 30px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+      font-weight: 800;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 2px solid rgba(255,255,255,0.95);
+    }
+
+    .scene-pills {
+      display: flex;
+      gap: 8px;
+    }
+
+    .pill {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #cbd5e1;
+      transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .pill.active {
+      width: 34px;
+      border-radius: 10px;
+      background: var(--accent-amber);
+    }
+    .pill.done {
+      background: var(--accent-green);
+    }
+
+    .scene {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: scale(1.08);
+      pointer-events: none;
+      transition: opacity 0.8s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+      padding: 70px 16px 175px 16px;
+    }
+
+    .scene.active {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
+      z-index: 10;
+    }
+
+    .actor-row {
+      display: flex;
+      gap: 40px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .actor {
+      position: relative;
+      cursor: pointer;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      filter: drop-shadow(0 12px 18px rgba(0,0,0,0.18));
+      text-align: center;
+    }
+    .actor:hover { transform: scale(1.08) translateY(-6px); }
+    .actor:active { transform: scale(0.94); }
+
+    .actor-sprite {
+      font-size: 7.2rem;
+      line-height: 1;
+      display: inline-block;
+    }
+
+    .actor-tag {
+      display: block;
+      margin-top: 8px;
+      background: rgba(255,255,255,0.95);
+      padding: 5px 14px;
+      border-radius: 20px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    @keyframes flutter {
+      0%, 100% { transform: translate(0, 0) rotate(-8deg); }
+      25% { transform: translate(18px, -16px) rotate(8deg); }
+      50% { transform: translate(-12px, -24px) rotate(-6deg); }
+      75% { transform: translate(14px, -8px) rotate(10deg); }
+    }
+    .anim-flutter { animation: flutter 2.8s ease-in-out infinite; }
+
+    @keyframes bobbing {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-12px); }
+    }
+    .anim-bob { animation: bobbing 2s ease-in-out infinite; }
+
+    .dam-arena {
+      position: relative;
+      width: 92%;
+      max-width: 720px;
+      min-height: 290px;
+      background: rgba(255,255,255,0.9);
+      border-radius: 32px;
+      border: 5px solid #fde68a;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 24px;
+      gap: 14px;
+      overflow: hidden;
+    }
+
+    .dam-title {
+      font-weight: 900;
+      font-size: 1.05rem;
+      color: #0369a1;
+      text-align: center;
+    }
+
+    .dam-wall {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      align-items: center;
+      background: #e0f2fe;
+      padding: 14px 20px;
+      border-radius: 22px;
+      border: 3px dashed #0284c7;
+      width: 100%;
+    }
+
+    .log-slot {
+      width: 90px;
+      height: 75px;
+      border-radius: 14px;
+      border: 2px dashed #94a3b8;
+      background: rgba(255,255,255,0.6);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #64748b;
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .log-slot.built {
+      background: #fef3c7;
+      border: 3px solid #b45309;
+      color: #78350f;
+      transform: scale(1.06);
+      box-shadow: 0 6px 14px rgba(180, 83, 9, 0.25);
+    }
+
+    .control-deck {
+      display: flex;
+      gap: 24px;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .wood-btn {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: white;
+      border: 4px solid white;
+      border-radius: 24px;
+      padding: 12px 26px;
+      font-size: 1.1rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(217, 119, 6, 0.4);
+      transition: transform 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .wood-btn:hover { transform: scale(1.06); }
+    .wood-btn:active { transform: scale(0.94); }
+
+    .distraction-bait {
+      background: #fdf2f8;
+      border: 3px dashed #ec4899;
+      border-radius: 22px;
+      padding: 10px 18px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.25s;
+    }
+    .distraction-bait:hover { transform: scale(1.06); }
+
+    .focus-quiz-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      width: 92%;
+      max-width: 780px;
+    }
+
+    .quiz-header-box {
+      background: rgba(255,255,255,0.95);
+      padding: 16px 26px;
+      border-radius: 26px;
+      border: 4px solid #38bdf8;
+      text-align: center;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.3);
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: #0f172a;
+    }
+
+    .focus-card-row {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .strategy-card {
+      background: white;
+      border-radius: 22px;
+      padding: 16px 20px;
+      width: 220px;
+      text-align: center;
+      cursor: pointer;
+      border: 4px solid #cbd5e1;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      transition: all 0.25s;
+    }
+    .strategy-card:hover { transform: translateY(-5px); border-color: #38bdf8; }
+    .strategy-card.correct { border-color: #10b981; background: #ecfdf5; }
+    .strategy-card.wrong { border-color: #f43f5e; background: #fff1f2; }
+
+    .subtitle-dock {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 92%;
+      max-width: 860px;
+      background: var(--glass-panel);
+      backdrop-filter: blur(12px);
+      border-radius: 28px;
+      padding: 18px 26px;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.22);
+      border: 3px solid rgba(255,255,255,0.95);
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .mission-banner {
+      align-self: center;
+      background: #fef3c7;
+      color: #92400e;
+      padding: 4px 16px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      border: 1px solid #fde68a;
+      text-align: center;
+    }
+
+    .dialogue-line {
+      font-size: 1.18rem;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.55;
+      min-height: 3.4rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dock-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-pill {
+      padding: 10px 22px;
+      border-radius: 25px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-voice { background: #e0f2fe; color: #0369a1; }
+    .btn-voice:hover { background: #bae6fd; }
+
+    .btn-advance {
+      background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+      color: white;
+      box-shadow: 0 6px 18px rgba(217, 119, 6, 0.4);
+    }
+    .btn-advance:hover:not(:disabled) { transform: translateY(-2px) scale(1.03); }
+    .btn-advance:disabled {
+      background: #cbd5e1;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .medal-card {
+      background: linear-gradient(135deg, #fde047 0%, #f59e0b 100%);
+      color: #451a03;
+      padding: 16px 32px;
+      border-radius: 24px;
+      font-size: 1.25rem;
+      font-weight: 900;
+      border: 4px solid white;
+      box-shadow: 0 12px 30px rgba(245, 158, 11, 0.45);
+      margin-top: 16px;
+      animation: bobbing 1.8s infinite;
+      text-align: center;
+    }
+
+    /* === 手機直向小螢幕專屬佈局（解決頂部 HUD 遮擋角色與元件堆疊問題） === */
+    @media (max-width: 768px) {
+      /* 1. 頂部 HUD 改為精簡單行橫條，絕不換行向下擋住角色 */
+      .hud-top {
+        top: 8px;
+        left: 8px;
+        right: 8px;
+        gap: 6px;
+      }
+      .hud-badge {
+        padding: 5px 10px;
+        font-size: 0.78rem;
+        white-space: nowrap;
+        border-radius: 20px;
+      }
+      .scene-pills { gap: 4px; }
+      .pill { width: 9px; height: 9px; }
+      .pill.active { width: 20px; }
+
+      /* 2. 場景舞台精準預留上下安全區，並採用垂直居中對齊 */
+      .scene {
+        padding: 52px 10px 185px 10px;
+        justify-content: center;
+      }
+
+      /* 3. 雙角色並排改為雙欄網格，避免上下擠壓或被 HUD 蓋住 */
+      .actor-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        width: 100%;
+        max-width: 360px;
+      }
+      .actor-sprite {
+        font-size: 3.6rem;
+      }
+      .actor-tag {
+        font-size: 0.76rem;
+        padding: 4px 8px;
+        margin-top: 6px;
+        line-height: 1.3;
+      }
+
+      /* 4. 場景 3 蓋水壩互動區緊湊化 */
+      .dam-arena {
+        width: 96%;
+        min-height: auto;
+        padding: 12px 10px;
+        gap: 10px;
+        border-radius: 22px;
+      }
+      .dam-title { font-size: 0.85rem; }
+      .dam-wall {
+        padding: 8px;
+        gap: 6px;
+        border-radius: 14px;
+      }
+      .log-slot {
+        width: 18%;
+        height: 54px;
+        font-size: 0.68rem;
+        border-radius: 10px;
+      }
+      .control-deck {
+        gap: 10px;
+        flex-wrap: nowrap;
+      }
+      .wood-btn {
+        padding: 10px 12px;
+        font-size: 0.85rem;
+        border-radius: 16px;
+        border-width: 2px;
+      }
+      .distraction-bait {
+        padding: 6px 10px;
+        border-radius: 16px;
+      }
+
+      /* 5. 場景 4 選擇題卡片精簡化 */
+      .focus-quiz-wrap {
+        width: 96%;
+        gap: 8px;
+      }
+      .quiz-header-box {
+        padding: 10px 12px;
+        font-size: 0.86rem;
+        border-radius: 16px;
+        border-width: 2px;
+      }
+      .focus-card-row {
+        gap: 8px;
+        width: 100%;
+      }
+      .strategy-card {
+        width: 31%;
+        padding: 8px 6px;
+        border-radius: 14px;
+        border-width: 2px;
+      }
+      .strategy-card > div:first-child { font-size: 1.8rem !important; }
+      .strategy-card > div:nth-child(2) { font-size: 0.76rem !important; margin: 4px 0 !important; }
+      .strategy-card > div:nth-child(3) { font-size: 0.68rem !important; line-height: 1.2; }
+
+      /* 6. 場景 5 徽章縮小 */
+      .medal-card {
+        padding: 10px 18px;
+        font-size: 0.95rem;
+        margin-top: 10px;
+      }
+
+      /* 7. 底部字幕框精簡高度，防止按鈕文字換行撐高 */
+      .subtitle-dock {
+        bottom: 10px;
+        width: 95%;
+        padding: 12px 14px;
+        border-radius: 20px;
+        gap: 8px;
+      }
+      .mission-banner {
+        font-size: 0.76rem;
+        padding: 3px 10px;
+      }
+      .dialogue-line {
+        font-size: 0.92rem;
+        min-height: 2.8rem;
+        line-height: 1.4;
+      }
+      .btn-pill {
+        padding: 8px 14px;
+        font-size: 0.85rem;
+        white-space: nowrap;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="cinema-stage" id="cinemaStage" style="background: var(--bg-river);">
+    <div class="water-layer">
+      <div class="wave-ripple w1"></div>
+      <div class="wave-ripple w2"></div>
+      <div class="wave-ripple w3"></div>
+    </div>
+
+    <!-- 頂部進度列 -->
+    <div class="hud-top">
+      <div class="hud-badge">🦫 小海狸的水壩大工程</div>
+      <div class="hud-badge">
+        <div class="scene-pills" id="scenePills">
+          <div class="pill active"></div>
+          <div class="pill"></div>
+          <div class="pill"></div>
+          <div class="pill"></div>
+          <div class="pill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 場景 1：小海狸的工程計畫 -->
+    <div class="scene active" id="scene-0">
+      <div class="actor-row">
+        <div class="actor anim-bob" onclick="s1TapBeaver()">
+          <div class="actor-sprite">🦫🪵</div>
+          <span class="actor-tag">建築師小海狸波比（點我）</span>
+        </div>
+        <div class="actor" onclick="s1TapBlueprint()">
+          <div class="actor-sprite" id="s1-plan">📜🌊</div>
+          <span class="actor-tag" id="s1-plan-tag">點我打開水壩設計圖！</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 場景 2：容易分心的誘惑出現了 -->
+    <div class="scene" id="scene-1">
+      <div class="actor-row">
+        <div class="actor anim-flutter" onclick="s2TapButterfly()">
+          <div class="actor-sprite">🦋🌸</div>
+          <span class="actor-tag">飛來飛去的彩色蝴蝶（點我）</span>
+        </div>
+        <div class="actor" onclick="s2TapHalfDam()">
+          <div class="actor-sprite" id="s2-dam">🪵❓💧</div>
+          <span class="actor-tag" id="s2-dam-tag">只蓋了一半的水壩</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 場景 3：抗干擾專注建造挑戰 -->
+    <div class="scene" id="scene-2">
+      <div class="dam-arena">
+        <div class="dam-title">
+          🎯 專注大考驗：忽略旁邊的蝴蝶，專心點擊「搬運木頭」鋪滿 5 根大圓木！
+        </div>
+
+        <div class="dam-wall">
+          <div class="log-slot" id="log-0">第 1 根</div>
+          <div class="log-slot" id="log-1">第 2 根</div>
+          <div class="log-slot" id="log-2">第 3 根</div>
+          <div class="log-slot" id="log-3">第 4 根</div>
+          <div class="log-slot" id="log-4">第 5 根</div>
+        </div>
+
+        <div class="control-deck">
+          <button class="wood-btn" onclick="buildWoodLog()">
+            <span>🪵</span>
+            <span>專心搬運木頭 (<span id="logCount">0</span>/5)</span>
+          </button>
+
+          <div class="distraction-bait anim-flutter" onclick="tapDistraction()">
+            <div style="font-size:1.8rem;">🦋🎈</div>
+            <div style="font-size:0.78rem; font-weight:800; color:#be185d;">快來追我玩呀！</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 場景 4：暴風雨考驗與專注小秘訣 -->
+    <div class="scene" id="scene-3">
+      <div class="focus-quiz-wrap">
+        <div class="quiz-header-box">
+          ⛈️ 晚上突然下起大雨，幸好堅固的水壩擋住了洪水！<br>
+          平時我們寫作業或拼拼圖時，怎麼做才能像波比一樣有「超強專注力」？
+        </div>
+
+        <div class="focus-card-row">
+          <div class="strategy-card" id="strat-a" onclick="pickFocusStrategy('A')">
+            <div style="font-size:2.8rem;">📺🧸</div>
+            <div style="font-weight:900; margin:6px 0;">一邊開電視一邊寫字</div>
+            <div style="font-size:0.84rem; color:#64748b;">眼睛看卡通、手隨便畫幾筆</div>
+          </div>
+
+          <div class="strategy-card" id="strat-b" onclick="pickFocusStrategy('B')">
+            <div style="font-size:2.8rem;">🎯✨</div>
+            <div style="font-weight:900; margin:6px 0;">把桌面收乾淨專心做完</div>
+            <div style="font-size:0.84rem; color:#64748b;">先完成眼前任務再去玩</div>
+          </div>
+
+          <div class="strategy-card" id="strat-c" onclick="pickFocusStrategy('C')">
+            <div style="font-size:2.8rem;">🏃‍♂️💨</div>
+            <div style="font-weight:900; margin:6px 0;">拼到一半丟著跑去玩</div>
+            <div style="font-size:0.84rem; color:#64748b;">每次都半途而廢不收尾</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 場景 5：最堅固的彩虹水壩 -->
+    <div class="scene" id="scene-4">
+      <div class="actor-row">
+        <div class="actor anim-bob">
+          <div class="actor-sprite">🦫🏆</div>
+          <span class="actor-tag">堅持到底的小海狸波比</span>
+        </div>
+        <div class="actor">
+          <div class="actor-sprite">🪵🌈🏞️</div>
+          <span class="actor-tag">守護森林的堅固大水壩！</span>
+        </div>
+      </div>
+      <div class="medal-card">
+        🏅 恭喜獲得「專注小建築師」毅力徽章！
+      </div>
+    </div>
+
+    <!-- 底部電影字幕對話框 -->
+    <div class="subtitle-dock">
+      <div class="mission-banner" id="missionText">🦫 互動任務：先點一點小海狸波比，再點一點水壩設計圖！</div>
+      <div class="dialogue-line" id="dialogueText">
+        小海狸波比要在暴風雨來臨前，在河面上蓋一座堅固的木頭水壩，保護森林裡的小動物們！
+      </div>
+      <div class="dock-controls">
+        <button class="btn-pill btn-voice" onclick="replaySpeech()">🔊 重聽旁白</button>
+        <button class="btn-pill btn-advance" id="nextSceneBtn" disabled onclick="advanceScene()">繼續故事 ➡</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentScene = 0;
+    const totalScenes = 5;
+
+    const backgrounds = [
+      "var(--bg-river)",
+      "var(--bg-distract)",
+      "var(--bg-focus)",
+      "var(--bg-rain)",
+      "var(--bg-rainbow)"
+    ];
+
+    const sceneNarrations = [
+      "小海狸波比要在暴風雨來臨前，在河面上蓋一座堅固的木頭水壩，保護森林裡的小動物們！先點一點波比，再點一點設計圖！",
+      "可是水壩才蓋到一半，一隻漂亮的彩色蝴蝶飛了過來！點一點蝴蝶，看看波比發生了什麼事……",
+      "波比拍拍臉頰告訴自己：「我要專心把水壩蓋完！」請你幫波比點擊「專心搬運木頭」，不要被旁邊的蝴蝶吸引分心囉！",
+      "太棒了！堅固的水壩擋住了暴風雨！來想一想，平時我們做事情時，哪一種方法能幫助我們保持超強專注力呢？",
+      "恭喜你和波比一起完成了大工程！只要專心不分心、做事有始有終，再大的困難都能順利完成喔！"
+    ];
+
+    const sceneMissions = [
+      "🦫 互動任務：先點一點小海狸波比，再點一點水壩設計圖！",
+      "🦋 互動任務：點一點飛過來的彩色蝴蝶，看看波比有沒有分心！",
+      "🪵 專注力挑戰：忽略會分心的蝴蝶，專心點擊「搬運木頭」鋪滿 5 根圓木！",
+      "🧠 專注秘訣選擇：點選最能幫助我們有始有終完成任務的好方法！",
+      "🎉 故事完成！你已經學會專心致志、不半途而廢的本領了！"
+    ];
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playTone(freq, type, duration, delay = 0) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+      gain.gain.setValueAtTime(0.18, audioCtx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime + delay);
+      osc.stop(audioCtx.currentTime + delay + duration);
+    }
+
+    function sfxWoodKnock() {
+      playTone(195, 'triangle', 0.12, 0);
+      playTone(260, 'triangle', 0.14, 0.06);
+    }
+
+    function sfxSuccess() {
+      playTone(523.25, 'sine', 0.14, 0);
+      playTone(659.25, 'sine', 0.14, 0.1);
+      playTone(783.99, 'sine', 0.28, 0.2);
+    }
+
+    function sfxDistract() {
+      playTone(680, 'sine', 0.1, 0);
+      playTone(520, 'sine', 0.15, 0.08);
+    }
+
+    function speak(text) {
+      document.getElementById('dialogueText').innerText = text;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'zh-TW';
+        utter.rate = 0.96;
+        utter.pitch = 1.05;
+        window.speechSynthesis.speak(utter);
+      }
+    }
+
+    function replaySpeech() {
+      speak(document.getElementById('dialogueText').innerText);
+    }
+
+    function unlockNext() {
+      const btn = document.getElementById('nextSceneBtn');
+      if (btn.disabled) {
+        btn.disabled = false;
+        sfxSuccess();
+      }
+    }
+
+    function advanceScene() {
+      if (currentScene >= totalScenes - 1) {
+        restartStory();
+        return;
+      }
+      document.getElementById(`scene-${currentScene}`).classList.remove('active');
+      currentScene++;
+      document.getElementById(`scene-${currentScene}`).classList.add('active');
+      document.getElementById('cinemaStage').style.background = backgrounds[currentScene];
+
+      const pills = document.querySelectorAll('.pill');
+      pills.forEach((p, idx) => {
+        p.classList.remove('active', 'done');
+        if (idx < currentScene) p.classList.add('done');
+        if (idx === currentScene) p.classList.add('active');
+      });
+
+      document.getElementById('missionText').innerText = sceneMissions[currentScene];
+      const nextBtn = document.getElementById('nextSceneBtn');
+      if (currentScene === totalScenes - 1) {
+        nextBtn.innerText = "🔄 再玩一次故事";
+        nextBtn.disabled = false;
+        sfxSuccess();
+      } else {
+        nextBtn.innerText = "繼續故事 ➡";
+        nextBtn.disabled = true;
+      }
+
+      speak(sceneNarrations[currentScene]);
+    }
+
+    let tappedBeaver = false;
+    function s1TapBeaver() {
+      tappedBeaver = true;
+      sfxWoodKnock();
+      speak("波比幹勁十足地說：「我一定會把水壩蓋得又穩又堅固！」現在點一點旁邊的水壩設計圖！");
+    }
+    function s1TapBlueprint() {
+      if (!tappedBeaver) {
+        speak("先點一點小海狸波比，聽聽他的目標吧！");
+        return;
+      }
+      document.getElementById('s1-plan').innerText = "📐🪵✨";
+      document.getElementById('s1-plan-tag').innerText = "需要 5 根大圓木的水壩計畫";
+      speak("設計圖上畫著：只要把五根大圓木整齊架在河道上，就能擋住大水！快點「繼續故事」開工吧！");
+      unlockNext();
+    }
+
+    function s2TapButterfly() {
+      sfxDistract();
+      document.getElementById('s2-dam').innerText = "🪵⚠️💦";
+      document.getElementById('s2-dam-tag').innerText = "糟糕！水壩留了一個大缺口！";
+      speak("波比忍不住放下木頭跑去追蝴蝶，結果太陽快下山了，水壩還留著一個大缺口！快點「繼續故事」把注意力拉回來！");
+      unlockNext();
+    }
+    function s2TapHalfDam() {
+      speak("水壩才蓋了一半，先點一點飛過來的彩色蝴蝶看看發生了什麼事！");
+    }
+
+    let logsBuilt = 0;
+    function buildWoodLog() {
+      if (logsBuilt >= 5) return;
+      sfxWoodKnock();
+      const slot = document.getElementById(`log-${logsBuilt}`);
+      slot.classList.add('built');
+      slot.innerHTML = `<div style="font-size:1.5rem;">🪵</div><div>第 ${logsBuilt + 1} 根</div>`;
+      logsBuilt++;
+      document.getElementById('logCount').innerText = logsBuilt;
+
+      if (logsBuilt < 5) {
+        speak(`好專心！第 ${logsBuilt} 根大圓木架好了，繼續專心搬運木頭，不要理會蝴蝶喔！`);
+      } else {
+        document.getElementById('missionText').innerText = "✅ 太厲害了！5 根大圓木全部鋪好，水壩完工啦！";
+        speak("太棒了！你完全沒有被蝴蝶分心，五根大圓木全部架好，水壩變得無比堅固！快點「繼續故事」！");
+        unlockNext();
+      }
+    }
+
+    function tapDistraction() {
+      if (logsBuilt >= 5) return;
+      sfxDistract();
+      speak("哎呀！那是跑來讓你分心的蝴蝶和氣球！深呼吸把眼睛看回「專心搬運木頭」按鈕，先把任務完成再去玩喔！");
+    }
+
+    function pickFocusStrategy(opt) {
+      ['strat-a', 'strat-b', 'strat-c'].forEach(id => {
+        document.getElementById(id).classList.remove('correct', 'wrong');
+      });
+
+      if (opt === 'B') {
+        document.getElementById('strat-b').classList.add('correct');
+        document.getElementById('missionText').innerText = "✅ 答對了！把桌面收乾淨、專心做完一件事最有效率！";
+        speak("答對了！把容易分心的玩具和電視先關掉，專心把眼前的事情做完，不但做得又快又好，之後也能玩得更開心！");
+        unlockNext();
+      } else if (opt === 'A') {
+        document.getElementById('strat-a').classList.add('wrong');
+        sfxDistract();
+        speak("一邊看電視一邊寫字，大腦會像追蝴蝶一樣分心，很容易寫錯又花好久時間喔！再選選看別的方法！");
+      } else if (opt === 'C') {
+        document.getElementById('strat-c').classList.add('wrong');
+        sfxDistract();
+        speak("如果每次都半途而廢，水壩就會破一個大洞、拼圖也永遠拼不完喔！試著選有始有終的方法吧！");
+      }
+    }
+
+    function restartStory() {
+      currentScene = 0;
+      tappedBeaver = false;
+      logsBuilt = 0;
+
+      for (let i = 0; i < totalScenes; i++) {
+        document.getElementById(`scene-${i}`).classList.toggle('active', i === 0);
+      }
+      document.getElementById('cinemaStage').style.background = backgrounds[0];
+
+      const pills = document.querySelectorAll('.pill');
+      pills.forEach((p, idx) => {
+        p.classList.remove('active', 'done');
+        if (idx === 0) p.classList.add('active');
+      });
+
+      document.getElementById('s1-plan').innerText = "📜🌊";
+      document.getElementById('s1-plan-tag').innerText = "點我打開水壩設計圖！";
+      document.getElementById('s2-dam').innerText = "🪵❓💧";
+      document.getElementById('s2-dam-tag').innerText = "只蓋了一半的水壩";
+
+      document.getElementById('logCount').innerText = "0";
+      for (let i = 0; i < 5; i++) {
+        const slot = document.getElementById(`log-${i}`);
+        slot.classList.remove('built');
+        slot.innerText = `第 ${i + 1} 根`;
+      }
+
+      ['strat-a', 'strat-b', 'strat-c'].forEach(id => {
+        document.getElementById(id).classList.remove('correct', 'wrong');
+      });
+
+      document.getElementById('missionText').innerText = sceneMissions[0];
+      const nextBtn = document.getElementById('nextSceneBtn');
+      nextBtn.innerText = "繼續故事 ➡";
+      nextBtn.disabled = true;
+      speak(sceneNarrations[0]);
+    }
+
+    window.addEventListener('load', () => {
+      document.body.addEventListener('click', function initAudio() {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        document.body.removeEventListener('click', initAudio);
+      }, { once: true });
+    });
+  </script>
+</body>
+</html>
